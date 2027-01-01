@@ -12,6 +12,10 @@
   <meta property="og:title" content="标签 - 跨年那天制作了一个网站" />
   <meta property="og:description" content="点击标签查看相关文章。" />
   <meta property="og:url" content="https://1gmo-g.github.io/tags.html" />
+  <meta property="og:image" content="https://1gmo-g.github.io/og.svg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="alternate" type="application/rss+xml" title="跨年那天制作了一个网站" href="feed.xml" />
   <style>
 /* ============ 基础与变量 ============ */
@@ -275,6 +279,7 @@ a:hover { color: var(--accent-dark); }
   font-size: 0.92em;
 }
 .post-content pre {
+  position: relative;
   margin: 14px 0;
   padding: 16px;
   overflow-x: auto;
@@ -1028,6 +1033,72 @@ body.admin-page #deleteBtn {
   box-shadow: 0 2px 10px rgba(122, 47, 43, 0.28);
 }
 
+/* ============ 阅读进度、回到顶部、代码复制 ============ */
+#readingProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 3px;
+  z-index: 9500;
+  background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+  transition: width 0.15s ease;
+}
+
+#backToTop {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--accent-dark);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.6s ease, color 0.6s ease;
+  z-index: 9500;
+}
+#backToTop.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+#backToTop:hover { background: var(--accent-soft); }
+
+.code-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--accent-dark);
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.82;
+}
+.code-copy:hover { opacity: 1; background: var(--accent-soft); }
+.code-copy.copied { color: #fff; background: var(--accent); border-color: var(--accent); }
+
+.image-fallback,
+.cover-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  color: var(--muted);
+  background: linear-gradient(135deg, var(--accent-soft), var(--border));
+  border: 1px dashed var(--border);
+  font-size: 13px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -1135,6 +1206,84 @@ function upsertJsonLd(id, data) {
   script.id = id;
   script.textContent = JSON.stringify(data);
   document.head.appendChild(script);
+}
+
+// ===== 通用：阅读进度、回到顶部、图片失败兜底 =====
+function initScrollWidgets() {
+  if (document.getElementById('readingProgress')) return;
+
+  const progress = document.createElement('div');
+  progress.id = 'readingProgress';
+  progress.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(progress);
+
+  const backToTop = document.createElement('button');
+  backToTop.id = 'backToTop';
+  backToTop.type = 'button';
+  backToTop.setAttribute('aria-label', '回到顶部');
+  backToTop.textContent = '↑';
+  backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  document.body.appendChild(backToTop);
+
+  function updateScrollWidgets() {
+    const doc = document.documentElement;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, window.scrollY / max));
+    progress.style.width = `${ratio * 100}%`;
+    backToTop.classList.toggle('show', window.scrollY > 320);
+  }
+  window.addEventListener('scroll', updateScrollWidgets, { passive: true });
+  window.addEventListener('resize', updateScrollWidgets);
+  updateScrollWidgets();
+}
+
+function replaceImageWithFallback(img, fallbackText) {
+  const fallback = document.createElement('div');
+  fallback.className = img.classList.contains('post-card-cover-image') ? 'cover-image-fallback' : 'image-fallback';
+  fallback.textContent = fallbackText || '图片暂时无法加载';
+  if (img.parentNode) img.parentNode.replaceChild(fallback, img);
+}
+
+function enhancePostContent(container) {
+  if (!container) return;
+
+  container.querySelectorAll('pre').forEach((pre) => {
+    if (pre.querySelector('.code-copy')) return;
+    const code = pre.querySelector('code');
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'code-copy';
+    copy.textContent = '复制';
+    copy.addEventListener('click', async () => {
+      const text = code ? code.textContent : pre.textContent;
+      try {
+        await navigator.clipboard.writeText(text || '');
+      } catch (e) {
+        const area = document.createElement('textarea');
+        area.value = text || '';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+      copy.textContent = '已复制';
+      copy.classList.add('copied');
+      window.setTimeout(() => {
+        copy.textContent = '复制';
+        copy.classList.remove('copied');
+      }, 1600);
+    });
+    pre.appendChild(copy);
+  });
+
+  container.querySelectorAll('img').forEach((img) => {
+    img.addEventListener('error', () => replaceImageWithFallback(img, '图片暂时无法加载'), { once: true });
+  });
+
+  container.querySelectorAll('a[href^="http"]').forEach((link) => {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  });
 }
 
 // ===== 详情页：文章目录滚动高亮 =====
@@ -1493,6 +1642,7 @@ function renderPostCards(list, container) {
   container.innerHTML = list.length
     ? list.map(postCardHtml).join('')
     : '<p class="empty-tip">这里暂时没有文章。</p>';
+  enhancePostContent(container);
 }
 
 function renderSidebarTags() {
@@ -1769,6 +1919,7 @@ function renderDetail() {
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
+  enhancePostContent(content);
   buildToc();
   initGiscus(post);
   renderRelated(post);
@@ -1829,6 +1980,7 @@ renderTagsPage();
 renderArchive();
 renderDetail();
 initPageGiscus();
+initScrollWidgets();
 
 if (searchInput) {
   searchInput.addEventListener('input', () => {
