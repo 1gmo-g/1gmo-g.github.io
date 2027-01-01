@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e9eeec" />
+  <meta name="theme-color" content="#f3edda" />
   <title>发布后台 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -758,6 +758,7 @@ body.theme-dark .comments.theme-light .avatar {
   .post-title { font-size: 22px; }
   .post-nav { grid-template-columns: 1fr; }
   .nav-next { text-align: left; }
+  .search-row { flex-direction: column; }
   .form-row { flex-direction: column; }
 }
 
@@ -891,8 +892,10 @@ body.theme-dark .comments.theme-light .avatar {
 .search-box {
   margin-bottom: 22px;
 }
+.search-row { display: flex; gap: 10px; }
 .search-box input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 46px;
   padding: 10px 16px;
   border: 1px solid var(--border);
@@ -900,6 +903,18 @@ body.theme-dark .comments.theme-light .avatar {
   background: var(--card);
   color: var(--text);
   font-size: 15px;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.search-box select {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
   font-family: inherit;
   box-shadow: var(--shadow);
   outline: none;
