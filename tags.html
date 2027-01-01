@@ -2421,6 +2421,8 @@ function renderDetail() {
   const comments = document.querySelector('.meta-comments');
   const words = document.querySelector('.meta-words');
   const breadcrumbCategory = document.getElementById('breadcrumbCategory');
+  const breadcrumbTitle = document.getElementById('breadcrumbTitle');
+  const breadcrumbSep = document.getElementById('breadcrumbSep');
   const readTime = document.querySelector('.meta-read');
   const tags = document.querySelector('.post-tags');
   const content = document.querySelector('.post-content');
@@ -2437,6 +2439,8 @@ function renderDetail() {
     if (words) words.textContent = '0 字';
     if (readTime) readTime.textContent = '约 0 分钟';
     if (breadcrumbCategory) breadcrumbCategory.textContent = '正文';
+    if (breadcrumbTitle) breadcrumbTitle.hidden = true;
+    if (breadcrumbSep) breadcrumbSep.hidden = true;
     if (tags) tags.innerHTML = '';
     if (coverBox) { coverBox.hidden = true; coverBox.innerHTML = ''; }
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
@@ -2454,6 +2458,8 @@ function renderDetail() {
     setMeta('ogUrl', 'content', SITE_URL);
     setMeta('ogTitle', 'content', '文章不存在 - 跨年那天制作了一个网站');
     setMeta('ogDescription', 'content', '你要找的文章不存在、链接失效，或者还没有发布。');
+    setMeta('twitterTitle', 'content', '文章不存在 - 跨年那天制作了一个网站');
+    setMeta('twitterDescription', 'content', '你要找的文章不存在、链接失效，或者还没有发布。');
     upsertJsonLd('articleSchema', '');
     upsertJsonLd('breadcrumbSchema', '');
     return;
@@ -2469,6 +2475,8 @@ function renderDetail() {
   setMeta('metaCanonical', 'href', pageUrl);
   setMeta('ogTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
   setMeta('ogDescription', 'content', pageDescription);
+  setMeta('twitterTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
+  setMeta('twitterDescription', 'content', pageDescription);
   setMeta('ogUrl', 'content', pageUrl);
   setMeta('ogImage', 'content', pageImage);
   setMeta('twitterImage', 'content', pageImage);
@@ -2525,6 +2533,8 @@ function renderDetail() {
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
   if (breadcrumbCategory) breadcrumbCategory.textContent = categoryOf(post);
+  if (breadcrumbTitle) { breadcrumbTitle.textContent = post.title; breadcrumbTitle.hidden = false; }
+  if (breadcrumbSep) breadcrumbSep.hidden = false;
   const seriesName = seriesOf(post);
   const seriesHtml = seriesName ? `<a class="tag" href="series.html#series=${encodeURIComponent(seriesName)}">📚 ${escapeHtml(seriesName)}</a>` : '';
   const tagsHtml = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
