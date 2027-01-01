@@ -80,6 +80,19 @@ body.theme-dark {
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 0 10px 10px 0;
+  background: var(--card);
+  color: var(--accent-dark);
+  box-shadow: var(--shadow);
+}
+.skip-link:focus { left: 12px; }
+
 html { scroll-behavior: smooth; }
 
 a:focus-visible,
@@ -318,6 +331,19 @@ a:hover { color: var(--accent-dark); }
   border-radius: 12px;
   border: 1px solid var(--border);
 }
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.post-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.post-content th,
+.post-content td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.post-content th { background: var(--accent-soft); font-weight: 700; }
 .content-image { margin: 18px 0; }
 .content-image figcaption {
   margin-top: 8px;
@@ -1131,6 +1157,7 @@ body.admin-page #deleteBtn {
 </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -1152,7 +1179,7 @@ body.admin-page #deleteBtn {
     </div>
   </header>
 
-  <main class="container layout">
+  <main id="main" class="container layout">
     <div class="post-main">
       <header class="page-head">
         <h1 class="page-title">文章分类</h1>
@@ -1569,10 +1596,30 @@ function inlineMarkdown(text) {
   return html;
 }
 
+function splitTableRow(row) {
+  return row.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => inlineMarkdown(cell.trim()));
+}
+
+function renderTable(lines) {
+  const head = splitTableRow(lines[0]);
+  const body = lines.slice(2).map((line) => {
+    const cells = splitTableRow(line);
+    return `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+  }).join('');
+  return `<div class="table-wrap"><table>
+    <thead><tr>${head.map((cell) => `<th>${cell}</th>`).join('')}</tr></thead>
+    <tbody>${body}</tbody>
+  </table></div>`;
+}
+
 function renderMarkdown(md) {
   const blocks = String(md || '').split(/\n{2,}/).filter((block) => block.trim());
   return blocks.map((block) => {
     const lines = block.split('\n').map((line) => line.trimEnd());
+    const separator = lines[1] ? splitTableRow(lines[1]).map((cell) => cell.replace(/<[^>]+>/g, '').trim()) : [];
+    if (lines.length >= 3 && separator.length && separator.every((cell) => /^:?-{2,}:?$/.test(cell))) {
+      return renderTable(lines);
+    }
     if (/^###\s+/.test(lines[0])) return `<h3>${inlineMarkdown(lines[0].replace(/^###\s+/, ''))}</h3>`;
     if (/^##\s+/.test(lines[0])) return `<h2>${inlineMarkdown(lines[0].replace(/^##\s+/, ''))}</h2>`;
     if (/^-\s+/.test(lines[0])) {
