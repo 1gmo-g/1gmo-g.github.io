@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://giscus.app" crossorigin />
   <link rel="preconnect" href="https://api.github.com" />
+  <link rel="preconnect" href="https://abacus.jasoncameron.dev" crossorigin />
   <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1563,19 +1564,22 @@ window.addEventListener('scroll', highlightToc);
 refreshTocTargets();
 highlightToc();
 
-// ===== 详情页：点赞（单次有效，本地计数） =====
+// ===== 详情页：点赞（单次有效；远程计数失败时回退本地 +1） =====
 const likeBtn = document.getElementById('likeBtn');
 const likeCount = document.getElementById('likeCount');
 let liked = false;
 if (likeBtn && likeCount) {
-  likeBtn.addEventListener('click', () => {
+  likeBtn.addEventListener('click', async () => {
     if (liked) return;
     liked = true;
     const slug = likeBtn.dataset.slug || '';
     if (slug) {
       try { localStorage.setItem(`blog-like:${slug}`, '1'); } catch (e) {}
     }
-    likeCount.textContent = parseInt(likeCount.textContent, 10) + 1;
+    const remote = slug ? await bumpCounter('like', slug) : null;
+    const next = remote ?? (parseInt(likeCount.textContent, 10) || 0) + 1;
+    likeCount.textContent = next;
+    if (currentDetailPost) currentDetailPost.likes = next;
     likeBtn.classList.add('liked');
   });
 }
@@ -1691,6 +1695,42 @@ function absoluteArticleUrl(slug) {
   return `${SITE_URL}article.html?slug=${encodeURIComponent(slug)}`;
 }
 
+// ===== 轻量外部计数：浏览量 / 点赞数；接口失败时回退到 posts.json 本地值 =====
+const COUNTER_BASE = 'https://abacus.jasoncameron.dev';
+const COUNTER_NAMESPACE = '1gmo-g.github.io';
+
+function counterKey(slug) {
+  const bytes = Array.from(new TextEncoder().encode(String(slug || '')));
+  const b64 = btoa(bytes.map((b) => String.fromCharCode(b)).join(''));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 60);
+}
+
+function counterUrl(action, kind, slug) {
+  return `${COUNTER_BASE}/${action}/${COUNTER_NAMESPACE}/${kind}-${counterKey(slug)}`;
+}
+
+async function readCounter(kind, slug) {
+  try {
+    const res = await fetch(counterUrl('get', kind, slug), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number(data.value) || 0;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function bumpCounter(kind, slug) {
+  try {
+    const res = await fetch(counterUrl('hit', kind, slug), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number(data.value) || 0;
+  } catch (e) {
+    return null;
+  }
+}
+
 function decodeBase64Unicode(base64) {
   const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
   return new TextDecoder('utf-8').decode(bytes);
@@ -1726,6 +1766,7 @@ function normalizePost(source, index) {
     top: !!raw.top,
     views: Number(raw.views) || 0,
     comments: Number(raw.comments) || 0,
+    likes: Number(raw.likes) || 0,
   };
 }
 
@@ -1962,6 +2003,7 @@ function postCardHtml(p) {
         <span>📅 ${escapeHtml(p.date || '')}</span>
         <span>🗂 ${escapeHtml(categoryOf(p))}</span>
         <span>👁 ${p.views || 0} 次浏览</span>
+        <span>👍 ${p.likes || 0}</span>
         <span>💬 ${p.comments || 0} 条评论</span>
         <span>📖 约 ${readingMinutes(p)} 分钟</span>
       </div>
@@ -2127,6 +2169,52 @@ function renderRelated(post) {
     </a>`).join('');
 }
 
+async function syncRemoteCounters() {
+  const results = await Promise.all(posts.map(async (p) => {
+    const [views, likes] = await Promise.all([
+      readCounter('view', p.slug),
+      readCounter('like', p.slug),
+    ]);
+    return { slug: p.slug, views, likes };
+  }));
+
+  results.forEach(({ slug, views, likes }) => {
+    const post = posts.find((item) => item.slug === slug);
+    if (!post) return;
+    if (views !== null) post.views = views;
+    if (likes !== null) post.likes = likes;
+  });
+
+  updatePostCounts();
+  renderPosts(1);
+  renderHot();
+  renderCategoryPage();
+  renderTagsPage();
+  renderArchive();
+  renderDetail();
+}
+
+async function trackArticleView(post) {
+  if (!post) return;
+  const storageKey = `blog-viewed:${post.slug}`;
+  let remote = await readCounter('view', post.slug);
+
+  let counted = false;
+  try { counted = !!sessionStorage.getItem(storageKey); } catch (e) {}
+
+  if (!counted) {
+    const bumped = await bumpCounter('view', post.slug);
+    remote = bumped ?? remote;
+    try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+  }
+
+  if (remote !== null) {
+    post.views = remote;
+    const viewsEl = document.querySelector('.meta-views');
+    if (viewsEl) viewsEl.textContent = `${remote} 次浏览`;
+  }
+}
+
 const GISCUS_REPO = '1gmo-g/1gmo-g.github.io';
 const GISCUS_REPO_ID = 'R_kgDOWp1q1g';
 const GISCUS_CATEGORY = 'Announcements';
@@ -2288,6 +2376,7 @@ function renderDetail() {
     ],
   });
   if (likeBtn) likeBtn.dataset.slug = post.slug;
+  if (likeCount) likeCount.textContent = post.likes || 0;
   currentDetailPost = post;
   if (shareBtn) shareBtn.hidden = false;
   if (shareText) shareText.textContent = '分享';
@@ -2309,6 +2398,7 @@ function renderDetail() {
   buildToc();
   initGiscus(post);
   renderRelated(post);
+  trackArticleView(post);
 
   const idx = posts.findIndex((p) => p.slug === slug);
   const prev = posts[idx - 1];
@@ -2362,6 +2452,7 @@ async function loadPosts() {
   renderArchive();
   renderDetail();
   initPageGiscus();
+  syncRemoteCounters();
 }
 
 // 先按空数据渲染一版，避免接口慢或失败时页面一直停留在默认占位内容
