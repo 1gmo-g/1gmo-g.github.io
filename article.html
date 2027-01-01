@@ -2314,8 +2314,8 @@ function renderPosts(page) {
     let html = '';
     for (let i = 1; i <= totalPages; i++) {
       html += i === page
-        ? `<span class="current" aria-current="page">${i}</span>`
-        : `<a href="javascript:void(0)" data-page="${i}">${i}</a>`;
+        ? `<span class="current" aria-current="page" aria-label="第 ${i} 页">${i}</span>`
+        : `<a href="javascript:void(0)" data-page="${i}" aria-label="第 ${i} 页">${i}</a>`;
     }
     pagination.innerHTML = html;
     pagination.querySelectorAll('a[data-page]').forEach((a) => {
@@ -2857,7 +2857,14 @@ window.addEventListener('hashchange', () => {
     ctx.restore();
   }
 
+  let active = !document.hidden;
+  document.addEventListener('visibilitychange', () => {
+    active = !document.hidden;
+    if (active) requestAnimationFrame(step);
+  });
+
   function step() {
+    if (!active) return;
     ctx.clearRect(0, 0, W, H);
 
     for (const leaf of leaves) {
