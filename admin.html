@@ -1249,18 +1249,23 @@ function readForm() {
   const old = currentPosts.find((p) => p.slug === editingSlug) || {};
   const duplicate = currentPosts.find((p) => p.slug === slug && p.slug !== editingSlug);
   if (duplicate) throw new Error('已有相同链接的文章，请换一个标题，或在下拉框选择原文章编辑。');
+  const cover = $('postCover').value.trim();
+  if (cover && !/^https?:\/\//.test(cover)) {
+    throw new Error('封面图链接必须以 http:// 或 https:// 开头；不需要封面可以留空。');
+  }
+  const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   return {
     slug,
     title,
     date: $('postDate').value || today(),
     category: $('postCategory').value.trim() || '未分类',
     excerpt: $('postExcerpt').value.trim(),
-    tags: $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean),
-    cover: $('postCover').value.trim(),
+    tags,
+    cover,
     body,
     top: $('postTop').checked,
-    views: old.views || 0,
-    comments: old.comments || 0,
+    views: Number(old.views) || 0,
+    comments: Number(old.comments) || 0,
   };
 }
 
