@@ -252,14 +252,38 @@ a:hover { color: var(--accent-dark); }
 }
 
 /* ============ 正文 ============ */
-.post-content h2 {
+.post-content h2,
+.post-content h3 {
   font-size: 20px;
   margin: 30px 0 14px;
   padding-left: 12px;
   border-left: 4px solid var(--accent);
 }
+.post-content h3 { font-size: 17px; }
 
 .post-content p { margin-bottom: 14px; }
+.post-content ul,
+.post-content ol { margin: 0 0 14px 22px; }
+.post-content li { margin: 6px 0; }
+.post-content code {
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.92em;
+}
+.post-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.content-image { margin: 18px 0; }
+.content-image figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 .post-content .tip {
   background: var(--accent-soft);
@@ -682,7 +706,8 @@ body.theme-dark .comments.theme-light .avatar {
 }
 .post-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(60, 50, 35, 0.16); }
 
-.post-card-cover {
+.post-card-cover,
+.post-card-cover-image {
   flex: none;
   width: 220px;
   aspect-ratio: 16 / 10;
@@ -691,6 +716,12 @@ body.theme-dark .comments.theme-light .avatar {
   justify-content: center;
   color: rgba(255, 255, 255, 0.9);
   font-size: 15px;
+  overflow: hidden;
+}
+.post-card-cover-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .cover-1 { background: linear-gradient(135deg, #5b554b, #2c2924); }
 .cover-2 { background: linear-gradient(135deg, #cfc7b4, #9d937e); }
@@ -1079,6 +1110,17 @@ function setMeta(id, attr, value) {
   if (el) el.setAttribute(attr, String(value || ''));
 }
 
+function upsertJsonLd(id, data) {
+  const old = document.getElementById(id);
+  if (!data) { if (old) old.remove(); return; }
+  if (old) old.remove();
+  const script = document.createElement('script');
+  script.type = 'application/ld+json';
+  script.id = id;
+  script.textContent = JSON.stringify(data);
+  document.head.appendChild(script);
+}
+
 // ===== 详情页：文章目录滚动高亮 =====
 let tocLinks = [];
 let sections = [];
@@ -1172,6 +1214,19 @@ if (lightbox) {
   if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest('.post-content img');
+    if (!img) return;
+    const preview = document.getElementById('lightboxImage');
+    if (preview) {
+      preview.style.backgroundImage = `url("${img.src}")`;
+      preview.style.backgroundSize = 'contain';
+      preview.style.backgroundPosition = 'center';
+    }
+    if (lightboxCaption) lightboxCaption.textContent = img.alt || '';
+    lightbox.classList.add('open');
+  });
 }
 
 // ===== 文章数据：从 GitHub 仓库 JSON 加载，手机后台发布后写入这里 =====
@@ -1220,15 +1275,44 @@ function previewText(post) {
   return body.split(/\n+/).slice(0, 3).join(' / ');
 }
 
+function safeUrl(url) {
+  const value = String(url || '').trim();
+  if (/^(https?:\/\/|mailto:)/.test(value)) return escapeHtml(value);
+  return '#';
+}
+
+function inlineMarkdown(text) {
+  let html = escapeHtml(text || '');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) =>
+    `<img src="${safeUrl(url)}" alt="${escapeHtml(alt)}" loading="lazy" />`);
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) =>
+    `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return html;
+}
+
 function renderMarkdown(md) {
-  const esc = escapeHtml(md || '');
-  return esc.split(/\n{2,}/).map((block) => {
-    if (/^###\s+/.test(block)) return `<h3>${block.replace(/^###\s+/, '')}</h3>`;
-    if (/^##\s+/.test(block)) return `<h2>${block.replace(/^##\s+/, '')}</h2>`;
-    if (/^-\s+/.test(block)) {
-      return `<ul>${block.split('\n').map((l) => `<li>${l.replace(/^-\s+/, '')}</li>`).join('')}</ul>`;
+  const blocks = String(md || '').split(/\n{2,}/).filter((block) => block.trim());
+  return blocks.map((block) => {
+    const lines = block.split('\n').map((line) => line.trimEnd());
+    if (/^###\s+/.test(lines[0])) return `<h3>${inlineMarkdown(lines[0].replace(/^###\s+/, ''))}</h3>`;
+    if (/^##\s+/.test(lines[0])) return `<h2>${inlineMarkdown(lines[0].replace(/^##\s+/, ''))}</h2>`;
+    if (/^-\s+/.test(lines[0])) {
+      return `<ul>${lines.map((line) => `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
     }
-    return block.split('\n').map((line) => `<p>${line}</p>`).join('');
+    if (/^\d+\.\s+/.test(lines[0])) {
+      return `<ol>${lines.map((line) => `<li>${inlineMarkdown(line.replace(/^\d+\.\s+/, ''))}</li>`).join('')}</ol>`;
+    }
+    const imageMatch = block.trim().match(/!\[([^\]]*)\]\(([^)]+)\)/);
+    if (imageMatch) {
+      return `<figure class="content-image">
+        <img src="${safeUrl(imageMatch[2])}" alt="${escapeHtml(imageMatch[1])}" loading="lazy" />
+        ${imageMatch[1] ? `<figcaption>${escapeHtml(imageMatch[1])}</figcaption>` : ''}
+      </figure>`;
+    }
+    return `<p>${lines.map((line) => inlineMarkdown(line)).join('<br />')}</p>`;
   }).join('');
 }
 
@@ -1306,9 +1390,14 @@ function getHashParam(key) {
 }
 
 function postCardHtml(p) {
-  const coverHtml = p.cover
-    ? `<a class="post-card-cover ${escapeHtml(p.cover)}" href="article.html#${encodeURIComponent(p.slug)}">截图</a>`
-    : '';
+  const cover = String(p.cover || '').trim();
+  let coverHtml = '';
+  if (cover) {
+    const articleLink = `article.html#${encodeURIComponent(p.slug)}`;
+    coverHtml = cover.startsWith('http')
+      ? `<a class="post-card-cover-image" href="${articleLink}"><img src="${safeUrl(cover)} alt="${escapeHtml(p.title)}" loading="lazy" /></a>`
+      : `<a class="post-card-cover ${escapeHtml(cover)}" href="${articleLink}">截图</a>`;
+  }
   const tagsHtml = (p.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   return `
   <article class="post-card">
@@ -1568,6 +1657,7 @@ function renderDetail() {
     if (commentTitle) commentTitle.textContent = '0 条评论';
     initGiscus(null);
     renderRelated(null);
+    upsertJsonLd('articleSchema', '');
     return;
   }
 
@@ -1581,6 +1671,18 @@ function renderDetail() {
   setMeta('ogTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
   setMeta('ogDescription', 'content', pageDescription);
   setMeta('ogUrl', 'content', pageUrl);
+  upsertJsonLd('articleSchema', {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: pageDescription,
+    datePublished: post.date || '',
+    dateModified: post.date || '',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+    url: pageUrl,
+    author: { '@type': 'Person', name: '墨' },
+    publisher: { '@type': 'Organization', name: '跨年那天制作了一个网站' },
+  });
   if (date) date.textContent = post.date || '暂无';
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
@@ -1603,6 +1705,7 @@ function renderDetail() {
 
 async function loadPosts() {
   let loaded = false;
+  let loadError = false;
   for (let attempt = 0; attempt < 2 && !loaded; attempt++) {
     try {
       const res = await fetch(`${DATA_API}?ts=${Date.now()}`);
@@ -1614,12 +1717,19 @@ async function loadPosts() {
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
     } catch (e) {
+      loadError = true;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 800));
     }
   }
-  if (!loaded) posts = [];
+  if (!loaded) {
+    posts = [];
+    loadError = true;
+  }
   updatePostCounts();
   renderPosts(1);
+  if (loadError && postList) {
+    postList.innerHTML = '<p class="empty-tip">文章数据暂时读取失败，请稍后刷新；刚发布的内容可能需要等待几秒同步。</p>';
+  }
   renderHot();
   renderSidebarTags();
   renderCategoryPage();
