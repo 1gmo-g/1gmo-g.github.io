@@ -10,6 +10,10 @@
   <link rel="preconnect" href="https://giscus.app" crossorigin />
   <link rel="preconnect" href="https://api.github.com" />
   <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="墨" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
   <link rel="canonical" href="https://1gmo-g.github.io/about.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="关于 - 跨年那天制作了一个网站" />
@@ -1278,7 +1282,7 @@ body.admin-page #deleteBtn {
 
   <footer class="site-footer">
     <div class="container">
-      <p>© 2027 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录 · <a href="admin.html" style="color:inherit;">发布后台</a></p>
+      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录 · <a href="admin.html" style="color:inherit;">发布后台</a></p>
     </div>
   </footer>
 
@@ -1324,6 +1328,9 @@ const SITE_START = new Date(2027, 0, 1); // 建站日期（年, 月从0开始, �
   const days = Math.max(0, Math.floor((today - start) / 86400000));
   document.querySelectorAll('[data-role="site-age"]').forEach((el) => {
     el.textContent = `${days} 天`;
+  });
+  document.querySelectorAll('[data-role="site-year"]').forEach((el) => {
+    el.textContent = String(new Date().getFullYear());
   });
 })();
 
