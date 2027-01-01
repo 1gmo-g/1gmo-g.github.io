@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e9eeec" />
   <title>关于 - 跨年那天制作了一个网站</title>
   <meta name="description" content="关于博主与本站。" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -74,6 +75,8 @@ body.theme-dark {
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
+
+h2, h3, [id] { scroll-margin-top: 88px; }
 
 body {
   font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun",
@@ -1004,6 +1007,15 @@ body.admin-page #deleteBtn {
   box-shadow: 0 2px 10px rgba(122, 47, 43, 0.28);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1084,6 +1096,9 @@ const navToggle = document.getElementById('navToggle');
 const siteNav = document.getElementById('siteNav');
 if (navToggle && siteNav) {
   navToggle.addEventListener('click', () => siteNav.classList.toggle('open'));
+  siteNav.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => siteNav.classList.remove('open'));
+  });
 }
 
 // ===== 运行天数：按建站日期自动计算，每过一天自动 +1 =====
@@ -1661,6 +1676,8 @@ function renderDetail() {
     if (commentTitle) commentTitle.textContent = '0 条评论';
     initGiscus(null);
     renderRelated(null);
+    setMeta('articlePublished', 'content', '');
+    setMeta('articleModified', 'content', '');
     upsertJsonLd('articleSchema', '');
     return;
   }
@@ -1675,6 +1692,8 @@ function renderDetail() {
   setMeta('ogTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
   setMeta('ogDescription', 'content', pageDescription);
   setMeta('ogUrl', 'content', pageUrl);
+  setMeta('articlePublished', 'content', post.date || '');
+  setMeta('articleModified', 'content', post.date || '');
   upsertJsonLd('articleSchema', {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
