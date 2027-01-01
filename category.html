@@ -751,6 +751,21 @@ body.theme-dark .comments { color-scheme: dark; }
 }
 
 .toc { display: flex; flex-direction: column; }
+.toc-widget summary.toc-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toc-widget summary.toc-summary::after {
+  content: '▾';
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+.toc-widget:not([open]) summary.toc-summary::after { transform: rotate(-90deg); }
+.toc-widget:not([open]) .toc { display: none; }
 .toc-link {
   padding: 7px 10px;
   border-radius: 8px;
@@ -1062,7 +1077,8 @@ body.theme-dark .comments { color-scheme: dark; }
 .page-title { font-size: 26px; margin-bottom: 8px; }
 .page-desc { color: var(--muted); font-size: 14px; }
 
-.category-grid {
+.category-grid,
+.series-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 18px;
@@ -1141,7 +1157,8 @@ body.theme-dark .comments { color-scheme: dark; }
 
 /* ============ 窄屏适配 ============ */
 @media (max-width: 900px) {
-  .category-grid { grid-template-columns: 1fr; }
+  .category-grid,
+  .series-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .post-card { flex-direction: column; }
@@ -1350,6 +1367,7 @@ body.admin-page #deleteBtn {
         <a href="index.html">首页</a>
         <a href="category.html" class="active">分类</a>
         <a href="tags.html">标签</a>
+        <a href="series.html">合集</a>
         <a href="archive.html">归档</a>
         <a href="about.html">关于</a>
         <a href="admin.html" class="admin-link" rel="nofollow">后台</a>
@@ -1753,6 +1771,7 @@ function normalizePost(source, index) {
     category: String(raw.category || '未分类').trim() || '未分类',
     excerpt: String(raw.excerpt || ''),
     tags,
+    series: String(raw.series || '').trim(),
     cover: String(raw.cover || ''),
     body: String(raw.body || ''),
     top: !!raw.top,
@@ -1987,6 +2006,20 @@ function collectTags() {
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
 }
 
+function seriesOf(post) {
+  return String(post?.series || '').trim();
+}
+
+function collectSeries() {
+  const map = new Map();
+  posts.forEach((p) => {
+    const name = seriesOf(p);
+    if (!name) return;
+    map.set(name, (map.get(name) || 0) + 1);
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+}
+
 function getHashParam(key) {
   const hash = location.hash.replace(/^#/, '');
   return new URLSearchParams(hash).get(key) || new URLSearchParams(location.search).get(key);
@@ -2105,6 +2138,40 @@ function renderTagsPage() {
     : '<p class="empty-tip" style="grid-column: 1 / -1; width: 100%;">还没有标签，发布文章并打上标签后会显示在这里。<br /><br /><a href="index.html">返回首页</a></p>';
 }
 
+function renderSeriesPage() {
+  const grid = document.querySelector('.series-grid');
+  if (!grid) return;
+  const current = getHashParam('series');
+  const series = collectSeries();
+
+  if (current) {
+    const list = posts.filter((p) => seriesOf(p) === current);
+    grid.innerHTML = '<div class="post-list" style="grid-column:1/-1;"></div>';
+    renderPostCards(list, grid.querySelector('.post-list'));
+    const title = document.querySelector('.page-title');
+    const desc = document.querySelector('.page-desc');
+    if (title) title.textContent = `合集：${current}`;
+    if (desc) desc.textContent = `查看合集「${current}」下的全部文章。`;
+    const pageUrl = `${SITE_URL}series.html#series=${encodeURIComponent(current)}`;
+    setMeta('metaCanonical', 'href', pageUrl);
+    setMeta('ogUrl', 'content', pageUrl);
+    setMeta('ogTitle', 'content', `合集：${current} - 跨年那天制作了一个网站`);
+    setMeta('ogDescription', 'content', `查看合集「${current}」下的全部文章。`);
+    return;
+  }
+
+  grid.innerHTML = series.length
+    ? series.map(([name, count]) => `
+      <a class="category-card" href="series.html#series=${encodeURIComponent(name)}">
+        <div class="category-icon">📚</div>
+        <div>
+          <h3>${escapeHtml(name)}</h3>
+          <p>${count} 篇文章</p>
+        </div>
+      </a>`).join('')
+    : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有合集，发布文章时填写系列名称后会自动归到这里。<br /><br /><a href="index.html">返回首页</a></p>';
+}
+
 function renderPosts(page) {
   if (!postList) return;
   const list = postsMatching(searchQuery);
@@ -2211,6 +2278,7 @@ async function syncRemoteCounters() {
   renderHot();
   renderCategoryPage();
   renderTagsPage();
+  renderSeriesPage();
   renderArchive();
   renderDetail();
 }
@@ -2417,7 +2485,10 @@ function renderDetail() {
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
   if (breadcrumbCategory) breadcrumbCategory.textContent = categoryOf(post);
-  if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  const seriesName = seriesOf(post);
+  const seriesHtml = seriesName ? `<a class="tag" href="series.html#series=${encodeURIComponent(seriesName)}">📚 ${escapeHtml(seriesName)}</a>` : '';
+  const tagsHtml = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  if (tags) tags.innerHTML = seriesHtml + tagsHtml;
   setMeta('articleSection', 'content', categoryOf(post));
   setMeta('articleTags', 'content', (post.tags || []).join(', '));
   if (content) content.innerHTML = renderMarkdown(post.body);
@@ -2477,6 +2548,7 @@ async function loadPosts() {
   renderSidebarTags();
   renderCategoryPage();
   renderTagsPage();
+  renderSeriesPage();
   renderArchive();
   renderDetail();
   initPageGiscus();
@@ -2491,10 +2563,16 @@ renderHot();
 renderSidebarTags();
 renderCategoryPage();
 renderTagsPage();
+renderSeriesPage();
 renderArchive();
 renderDetail();
 initPageGiscus();
 initScrollWidgets();
+
+const tocWidget = document.getElementById('tocWidget');
+if (tocWidget && window.matchMedia('(max-width: 900px)').matches) {
+  tocWidget.removeAttribute('open');
+}
 
 if (searchInput) {
   searchInput.addEventListener('input', () => {
@@ -2536,6 +2614,7 @@ loadPosts();
 window.addEventListener('hashchange', () => {
   renderCategoryPage();
   renderTagsPage();
+  renderSeriesPage();
   renderDetail();
 });
 
