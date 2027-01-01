@@ -1700,6 +1700,25 @@ const searchStatus = document.getElementById('searchStatus');
 const sortSelect = document.getElementById('sortSelect');
 let searchQuery = '';
 let sortMode = 'latest';
+let currentPage = 1;
+
+function readHomeState() {
+  const params = new URLSearchParams(location.search);
+  searchQuery = (params.get('q') || '').trim();
+  const requestedSort = params.get('sort');
+  sortMode = ['latest', 'views', 'short'].includes(requestedSort) ? requestedSort : 'latest';
+  currentPage = Math.max(1, Number(params.get('page')) || 1);
+  if (searchInput) searchInput.value = searchQuery;
+  if (sortSelect) sortSelect.value = sortMode;
+}
+
+function syncHomeState() {
+  const url = new URL(location.href);
+  if (searchQuery) url.searchParams.set('q', searchQuery); else url.searchParams.delete('q');
+  url.searchParams.set('sort', sortMode);
+  url.searchParams.set('page', String(currentPage));
+  history.replaceState(null, '', url);
+}
 
 function normalizeText(value) {
   return String(value || '').toLowerCase().trim();
@@ -1837,8 +1856,23 @@ function renderMarkdown(md) {
     if (lines.length >= 3 && separator.length && separator.every((cell) => /^:?-{2,}:?$/.test(cell))) {
       return renderTable(lines);
     }
-    if (/^###\s+/.test(lines[0])) return `<h3>${inlineMarkdown(lines[0].replace(/^###\s+/, ''))}</h3>`;
-    if (/^##\s+/.test(lines[0])) return `<h2>${inlineMarkdown(lines[0].replace(/^##\s+/, ''))}</h2>`;
+    const renderHeadingRest = (rest) => {
+      const items = rest.filter(Boolean);
+      if (!items.length) return '';
+      const listItems = items.filter((line) => /^-\s+/.test(line));
+      if (listItems.length === items.length) {
+        return `<ul>${items.map((line) => `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
+      }
+      return items.map((line) => /^-\s+/.test(line)
+        ? `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`
+        : `<p>${inlineMarkdown(line)}</p>`).join('');
+    };
+    if (/^###\s+/.test(lines[0])) {
+      return `<h3>${inlineMarkdown(lines[0].replace(/^###\s+/, ''))}</h3>${renderHeadingRest(lines.slice(1))}`;
+    }
+    if (/^##\s+/.test(lines[0])) {
+      return `<h2>${inlineMarkdown(lines[0].replace(/^##\s+/, ''))}</h2>${renderHeadingRest(lines.slice(1))}`;
+    }
     if (/^-\s+/.test(lines[0])) {
       return `<ul>${lines.map((line) => `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
     }
@@ -2053,10 +2087,11 @@ function renderPosts(page) {
   if (!postList) return;
   const list = postsMatching(searchQuery);
   const totalPages = Math.ceil(list.length / PAGE_SIZE);
-  const safePage = Math.min(Math.max(1, page), Math.max(1, totalPages));
-  const start = (safePage - 1) * PAGE_SIZE;
+  currentPage = Math.min(Math.max(1, page || currentPage), Math.max(1, totalPages));
+  const start = (currentPage - 1) * PAGE_SIZE;
   const slice = list.slice(start, start + PAGE_SIZE);
   renderPostCards(slice, postList);
+  syncHomeState();
 
   if (searchStatus) {
     if (!list.length) {
@@ -2357,9 +2392,10 @@ function renderDetail() {
   renderRelated(post);
   trackArticleView(post);
 
-  const idx = posts.findIndex((p) => p.slug === slug);
-  const prev = posts[idx - 1];
-  const next = posts[idx + 1];
+  const latestPosts = [...posts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const idx = latestPosts.findIndex((p) => p.slug === slug);
+  const prev = latestPosts[idx - 1];
+  const next = latestPosts[idx + 1];
   const navCard = (post, label, direction) => {
     if (!post) {
       return `<span class="nav-card nav-${direction}"><span class="nav-label">${label}</span><span>暂无</span></span>`;
@@ -2400,7 +2436,7 @@ async function loadPosts() {
   updatePostCounts();
   renderPosts(1);
   if (loadError && postList) {
-    postList.innerHTML = '<p class="empty-tip">文章数据暂时读取失败，请稍后刷新；刚发布的内容可能需要等待几秒同步。</p>';
+    postList.innerHTML = '<p class="empty-tip">文章数据暂时读取失败，请稍后刷新；刚发布的内容可能需要等待几秒同步。</p><p style="margin-top:14px;"><button type="button" class="submit-btn" id="retryPosts">重新加载</button></p>';
   }
   renderHot();
   renderSidebarTags();
@@ -2413,6 +2449,7 @@ async function loadPosts() {
 }
 
 // 先按空数据渲染一版，避免接口慢或失败时页面一直停留在默认占位内容
+readHomeState();
 updatePostCounts();
 renderPosts(1);
 renderHot();
@@ -2444,6 +2481,10 @@ if (sortSelect) {
     renderPosts(1);
   });
 }
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'retryPosts') loadPosts();
+});
 
 loadPosts();
 window.addEventListener('hashchange', () => {
