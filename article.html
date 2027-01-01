@@ -1943,7 +1943,7 @@ function renderDetail() {
   if (!document.querySelector('.post-title')) return;
   const querySlug = new URLSearchParams(location.search).get('slug') || '';
   const rawHash = location.hash.replace(/^#/, '') || '';
-  const slug = decodeURIComponent(querySlug || rawHash.split('?')[0] || '');
+  const slug = decodeURIComponent(querySlug || rawHash.split(/[?&]/)[0] || '');
   const post = posts.find((p) => p.slug === slug);
 
   const title = document.querySelector('.post-title');
