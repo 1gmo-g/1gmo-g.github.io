@@ -3,6 +3,7 @@
   "short_name": "墨",
   "description": "记录日常、整理分享，把走过的路和用过的东西慢慢写下来。",
   "lang": "zh-CN",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
