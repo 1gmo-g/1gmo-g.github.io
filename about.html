@@ -595,7 +595,13 @@ body.theme-dark .comments.theme-light .avatar {
 
 .comments-title { font-size: 18px; margin-bottom: 18px; }
 .giscus-mount { min-height: 220px; }
-.giscus-mount iframe { border-radius: 12px; }
+.giscus-mount iframe,
+.giscus-frame {
+  background: transparent !important;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+body.theme-dark .comments { color-scheme: dark; }
 
 .comment-list { list-style: none; margin-bottom: 26px; }
 
@@ -2113,7 +2119,7 @@ function initGiscus(post) {
   script.setAttribute('data-reactions-enabled', '1');
   script.setAttribute('data-emit-metadata', '0');
   script.setAttribute('data-input-position', 'bottom');
-  script.setAttribute('data-theme', 'light');
+  script.setAttribute('data-theme', document.body.classList.contains('theme-dark') ? 'transparent_dark' : 'light');
   script.setAttribute('data-lang', 'zh-CN');
   script.setAttribute('data-loading', 'lazy');
   mount.appendChild(script);
