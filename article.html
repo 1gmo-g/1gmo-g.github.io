@@ -675,6 +675,9 @@ body.theme-dark .comments { color-scheme: dark; }
   padding: 10px 26px;
   font-size: 15px;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 .submit-btn:hover { background: var(--accent-dark); }
 
@@ -2095,7 +2098,7 @@ function renderPostCards(list, container) {
   if (!container) return;
   container.innerHTML = list.length
     ? list.map(postCardHtml).join('')
-    : '<p class="empty-tip">这里暂时没有文章。</p>';
+    : '<p class="empty-tip">这里暂时没有文章。<br /><br /><a href="index.html">返回首页</a></p>';
   enhancePostContent(container);
 }
 
@@ -2139,7 +2142,7 @@ function renderCategoryPage() {
           <p>${count} 篇文章</p>
         </div>
       </a>`).join('')
-    : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有分类，发布文章后会自动归类到这里。</p>';
+    : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有分类，发布文章后会自动归类到这里。<br /><br /><a href="index.html">返回首页</a></p>';
 }
 
 function renderTagsPage() {
@@ -2168,7 +2171,7 @@ function renderTagsPage() {
   cloud.classList.add('tag-cloud-lg');
   cloud.innerHTML = tags.length
     ? tags.map(([tag, count]) => `<a href="tags.html#tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}<em> ${count}</em></a>`).join('')
-    : '<p class="empty-tip" style="grid-column: 1 / -1; width: 100%;">还没有标签，发布文章并打上标签后会显示在这里。</p>';
+    : '<p class="empty-tip" style="grid-column: 1 / -1; width: 100%;">还没有标签，发布文章并打上标签后会显示在这里。<br /><br /><a href="index.html">返回首页</a></p>';
 }
 
 function renderPosts(page) {
@@ -2345,7 +2348,7 @@ function renderArchive() {
 
   const sorted = [...posts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   if (!sorted.length) {
-    archive.innerHTML = '<p class="empty-tip">还没有文章，发布后会按月份显示在这里。</p>';
+    archive.innerHTML = '<p class="empty-tip">还没有文章，发布后会按月份显示在这里。<br /><br /><a href="index.html">返回首页</a></p>';
     return;
   }
 
