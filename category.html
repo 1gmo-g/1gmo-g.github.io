@@ -2118,7 +2118,7 @@ function renderPosts(page) {
     let html = '';
     for (let i = 1; i <= totalPages; i++) {
       html += i === page
-        ? `<span class="current">${i}</span>`
+        ? `<span class="current" aria-current="page">${i}</span>`
         : `<a href="javascript:void(0)" data-page="${i}">${i}</a>`;
     }
     pagination.innerHTML = html;
