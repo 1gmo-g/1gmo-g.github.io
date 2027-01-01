@@ -854,7 +854,12 @@ body.theme-dark .comments { color-scheme: dark; }
   .nav-next { text-align: left; }
   .search-row { flex-direction: column; }
   .form-row { flex-direction: column; }
+  .post-content pre { overflow-x: auto; }
+  .post-content pre code { white-space: pre-wrap; word-break: break-word; }
 }
+
+/* 翻页 / 搜索回顶时，避免被顶部导航遮挡 */
+#postList { scroll-margin-top: 84px; }
 
 /* ============ 首页横幅 ============ */
 .hero {
@@ -1855,6 +1860,19 @@ function safeUrl(url) {
   return '#';
 }
 
+// 卡片 / 摘要 / 分享描述用：轻量去掉 Markdown 标记，避免星号、反引号直接露出来
+function stripMarkdown(str) {
+  let s = String(str || '');
+  s = s.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  s = s.replace(/`([^`]+)`/g, '$1');
+  s = s.replace(/~~([^~]+)~~/g, '$1');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
+  s = s.replace(/\*([^*]+)\*/g, '$1');
+  s = s.replace(/^#+\s*/gm, '');
+  return s.trim();
+}
+
 function inlineMarkdown(text) {
   let html = escapeHtml(text || '');
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -2044,7 +2062,7 @@ function postCardHtml(p) {
         ${p.top ? '<span class="badge-top">置顶</span>' : ''}
         <a href="${articleUrl(p.slug)}">${highlightMatch(p.title, searchQuery)}</a>
       </h2>
-      <p class="excerpt">${highlightMatch(p.excerpt, searchQuery)}</p>
+      <p class="excerpt">${highlightMatch(stripMarkdown(p.excerpt), searchQuery)}</p>
       <p class="body-preview">${highlightMatch(previewText(p), searchQuery)}</p>
       <div class="card-meta">
         <span>📅 ${escapeHtml(p.date || '')}</span>
@@ -2173,6 +2191,10 @@ function renderSeriesPage() {
     : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有合集，发布文章时填写系列名称后会自动归到这里。<br /><br /><a href="index.html">返回首页</a></p>';
 }
 
+function scrollToListTop() {
+  if (postList) postList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderPosts(page) {
   if (!postList) return;
   const list = postsMatching(searchQuery);
@@ -2200,7 +2222,10 @@ function renderPosts(page) {
     }
     pagination.innerHTML = html;
     pagination.querySelectorAll('a[data-page]').forEach((a) => {
-      a.addEventListener('click', () => renderPosts(Number(a.dataset.page)));
+      a.addEventListener('click', () => {
+        renderPosts(Number(a.dataset.page));
+        scrollToListTop();
+      });
     });
   }
 }
@@ -2366,7 +2391,7 @@ function renderArchive() {
       <li class="archive-item">
         <time class="archive-date" datetime="${escapeHtml(p.date || '')}">${escapeHtml(p.date || '暂无日期')}</time>
         <a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a>
-        <span class="archive-excerpt">${escapeHtml(p.excerpt || previewText(p))}</span>
+        <span class="archive-excerpt">${escapeHtml(stripMarkdown(p.excerpt || previewText(p)))}</span>
       </li>`).join('');
     return `<section class="archive-group">
       <h2 class="archive-month">${escapeHtml(label)}</h2>
@@ -2421,7 +2446,7 @@ function renderDetail() {
   }
 
   const pageUrl = absoluteArticleUrl(post.slug);
-  const pageDescription = post.excerpt || previewText(post) || post.title;
+  const pageDescription = stripMarkdown(post.excerpt || previewText(post) || post.title);
   const pageImage = /^https?:\/\//.test(post.cover || '') ? post.cover : `${SITE_URL}og.png`;
 
   if (title) title.textContent = post.title;
@@ -2579,6 +2604,7 @@ if (searchInput) {
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value.trim();
     renderPosts(1);
+    scrollToListTop();
   });
   searchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -2586,6 +2612,7 @@ if (searchInput) {
         searchInput.value = '';
         searchQuery = '';
         renderPosts(1);
+        scrollToListTop();
       } else {
         searchInput.blur();
       }
@@ -2604,6 +2631,7 @@ if (sortSelect) {
   sortSelect.addEventListener('change', () => {
     sortMode = sortSelect.value;
     renderPosts(1);
+    scrollToListTop();
   });
 }
 
