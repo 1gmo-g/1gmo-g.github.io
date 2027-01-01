@@ -1327,12 +1327,12 @@ body.admin-page #deleteBtn {
         <h3 class="comments-title">发布 / 编辑文章</h3>
         <form id="adminForm" class="comment-form">
           <div class="form-row">
-            <input type="text" id="postTitle" placeholder="文章标题（必填）" aria-label="文章标题" autocomplete="off" required />
+            <input type="text" id="postTitle" placeholder="文章标题（必填，80 字内）" aria-label="文章标题" autocomplete="off" required />
             <input type="date" id="postDate" aria-label="发布日期" />
           </div>
           <div class="form-row">
-            <input type="text" id="postCategory" placeholder="分类（选填，例如：日常, 学习）" aria-label="文章分类" autocomplete="off" />
-            <input type="text" id="postTags" placeholder="标签，用逗号隔开，例如：日常, 记录" aria-label="文章标签" autocomplete="off" />
+            <input type="text" id="postCategory" placeholder="分类（选填，30 字内，例如：日常）" aria-label="文章分类" autocomplete="off" />
+            <input type="text" id="postTags" placeholder="标签，用逗号隔开，最多 8 个，例如：日常, 记录" aria-label="文章标签" autocomplete="off" />
           </div>
           <div class="form-row">
             <input type="text" id="postCover" placeholder="封面图链接（可选）" aria-label="封面图链接" autocomplete="off" />
@@ -1427,6 +1427,7 @@ const draftKey = 'blog-admin-draft';
 let currentPosts = [];
 let editingSlug = '';
 let draftDirty = false;
+let lastSnapshot = '';
 
 const defaults = {
   owner: '1gmo-g',
@@ -1733,6 +1734,19 @@ function renderAdminStats(post) {
   }
 }
 
+function formSnapshot() {
+  return JSON.stringify({
+    title: $('postTitle').value,
+    date: $('postDate').value,
+    category: $('postCategory').value,
+    tags: $('postTags').value,
+    cover: $('postCover').value,
+    excerpt: $('postExcerpt').value,
+    body: $('postBody').value,
+    top: $('postTop').checked,
+  });
+}
+
 function fillForm(post) {
   editingSlug = post?.slug || '';
   $('postTitle').value = post?.title || '';
@@ -1744,6 +1758,8 @@ function fillForm(post) {
   $('postBody').value = post?.body || '';
   $('postTop').checked = !!post?.top;
   renderAdminStats(post);
+  lastSnapshot = formSnapshot();
+  draftDirty = false;
   updatePreview();
 }
 
@@ -1769,6 +1785,8 @@ function restoreDraft(draft) {
   const post = currentPosts.find((p) => p.slug === editingSlug);
   if (post) $('postSelect').value = encodeURIComponent(post.slug);
   renderAdminStats(post);
+  lastSnapshot = formSnapshot();
+  draftDirty = false;
   updatePreview();
 }
 
@@ -1787,7 +1805,7 @@ function saveDraft() {
   };
   const hasContent = [draft.title, draft.category, draft.tags, draft.cover, draft.excerpt, draft.body]
     .some((v) => String(v).trim());
-  draftDirty = hasContent || !!editingSlug;
+  draftDirty = formSnapshot() !== lastSnapshot;
   try {
     if (!hasContent && !editingSlug) localStorage.removeItem(draftKey);
     else localStorage.setItem(draftKey, JSON.stringify(draft));
@@ -1807,7 +1825,9 @@ function updatePreview() {
   const excerpt = $('postExcerpt').value.trim();
   const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   const bodyWords = body.replace(/\s+/g, '').length;
-  $('previewStats').textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个`;
+  const longTag = tags.find((tag) => tag.length > 20);
+  const tagTip = tags.length > 8 ? ' · 标签最多 8 个' : longTag ? ' · 标签过长' : '';
+  $('previewStats').textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个${tagTip}`;
   $('previewBody').innerHTML = renderAdminMarkdown(body) || '<p class="empty-tip">正文预览会显示在这里。</p>';
 
   const cover = $('postCover').value.trim();
@@ -1833,6 +1853,7 @@ function readForm() {
   const title = $('postTitle').value.trim();
   const body = $('postBody').value.trim();
   if (!title || !body) throw new Error('标题和正文不能为空。');
+  if (title.length > 80) throw new Error('标题建议不超过 80 个字。');
   const slug = editingSlug || slugify(title);
   const old = currentPosts.find((p) => p.slug === editingSlug) || {};
   const duplicate = currentPosts.find((p) => p.slug === slug && p.slug !== editingSlug);
@@ -1843,9 +1864,17 @@ function readForm() {
   }
   const dateInput = $('postDate').value;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(dateInput) ? dateInput : today();
+  if (Number.isNaN(new Date(`${date}T00:00:00`).getTime())) {
+    throw new Error('发布日期格式不正确，请选择有效日期。');
+  }
+  const category = $('postCategory').value.trim() || '未分类';
+  if (category.length > 30) throw new Error('分类建议不超过 30 个字。');
   const tags = [...new Set(
     $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean)
   )];
+  const longTag = tags.find((tag) => tag.length > 20);
+  if (longTag) throw new Error(`标签“${longTag}”过长，建议不超过 20 个字。`);
+  if (tags.length > 8) throw new Error('标签最多保留 8 个。');
   const excerptInput = $('postExcerpt').value.trim();
   const firstBodyLine = body.split(/\n/).map((line) => line.trim()).find(Boolean) || title;
   const excerpt = excerptInput || plainTextMarkdown(firstBodyLine) || title;
@@ -1854,7 +1883,7 @@ function readForm() {
     slug,
     title,
     date,
-    category: $('postCategory').value.trim() || '未分类',
+    category,
     excerpt: excerpt.length > 100 ? excerpt.slice(0, 100) + '…' : excerpt,
     tags,
     cover,
