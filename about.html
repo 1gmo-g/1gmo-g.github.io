@@ -313,6 +313,21 @@ a:hover { color: var(--accent-dark); }
 }
 .post-content h3 { font-size: 17px; }
 
+.post-cover { margin: 6px 0 20px; }
+.post-cover img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+.post-cover .image-fallback {
+  border-radius: 14px;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .post-content p { margin-bottom: 14px; }
 .post-content ul,
 .post-content ol { margin: 0 0 14px 22px; }
@@ -1678,7 +1693,7 @@ if (lightbox) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
   document.addEventListener('click', (e) => {
-    const img = e.target.closest('.post-content img');
+    const img = e.target.closest('.post-main img');
     if (!img) return;
     const preview = document.getElementById('lightboxImage');
     if (preview) {
@@ -2429,6 +2444,7 @@ function renderDetail() {
   const readTime = document.querySelector('.meta-read');
   const tags = document.querySelector('.post-tags');
   const content = document.querySelector('.post-content');
+  const coverBox = document.getElementById('postCover');
   const nav = document.querySelector('.post-nav');
   const commentTitle = document.querySelector('.comments-title');
 
@@ -2442,6 +2458,7 @@ function renderDetail() {
     if (readTime) readTime.textContent = '约 0 分钟';
     if (breadcrumbCategory) breadcrumbCategory.textContent = '正文';
     if (tags) tags.innerHTML = '';
+    if (coverBox) { coverBox.hidden = true; coverBox.innerHTML = ''; }
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="nav-card nav-prev"><span class="nav-label">返回</span><a href="index.html">返回首页</a></span>';
     buildToc();
@@ -2453,6 +2470,10 @@ function renderDetail() {
     setMeta('articlePublished', 'content', '');
     setMeta('articleModified', 'content', '');
     setMeta('articleSection', 'content', '');
+    setMeta('metaCanonical', 'href', SITE_URL);
+    setMeta('ogUrl', 'content', SITE_URL);
+    setMeta('ogTitle', 'content', '文章不存在 - 跨年那天制作了一个网站');
+    setMeta('ogDescription', 'content', '你要找的文章不存在、链接失效，或者还没有发布。');
     upsertJsonLd('articleSchema', '');
     upsertJsonLd('breadcrumbSchema', '');
     return;
@@ -2530,6 +2551,18 @@ function renderDetail() {
   if (tags) tags.innerHTML = seriesHtml + tagsHtml;
   setMeta('articleSection', 'content', categoryOf(post));
   setMeta('articleTags', 'content', (post.tags || []).join(', '));
+  if (coverBox) {
+    const cover = String(post.cover || '').trim();
+    if (/^https?:\/\//.test(cover)) {
+      coverBox.hidden = false;
+      coverBox.innerHTML = `<img src="${safeUrl(cover)}" alt="${escapeHtml(post.title)} 封面" loading="lazy" decoding="async" />`;
+      const coverImg = coverBox.querySelector('img');
+      if (coverImg) coverImg.addEventListener('error', () => replaceImageWithFallback(coverImg, '封面图暂时无法加载'), { once: true });
+    } else {
+      coverBox.hidden = true;
+      coverBox.innerHTML = '';
+    }
+  }
   if (content) content.innerHTML = renderMarkdown(post.body);
   enhancePostContent(content);
   buildToc();
