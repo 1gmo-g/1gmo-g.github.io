@@ -731,6 +731,21 @@ body.theme-dark .comments { color-scheme: dark; }
 }
 
 .toc { display: flex; flex-direction: column; }
+.toc-widget summary.toc-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toc-widget summary.toc-summary::after {
+  content: '▾';
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+.toc-widget:not([open]) summary.toc-summary::after { transform: rotate(-90deg); }
+.toc-widget:not([open]) .toc { display: none; }
 .toc-link {
   padding: 7px 10px;
   border-radius: 8px;
@@ -1042,7 +1057,8 @@ body.theme-dark .comments { color-scheme: dark; }
 .page-title { font-size: 26px; margin-bottom: 8px; }
 .page-desc { color: var(--muted); font-size: 14px; }
 
-.category-grid {
+.category-grid,
+.series-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 18px;
@@ -1121,7 +1137,8 @@ body.theme-dark .comments { color-scheme: dark; }
 
 /* ============ 窄屏适配 ============ */
 @media (max-width: 900px) {
-  .category-grid { grid-template-columns: 1fr; }
+  .category-grid,
+  .series-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .post-card { flex-direction: column; }
@@ -1344,6 +1361,9 @@ body.admin-page #deleteBtn {
             <input type="text" id="postTags" placeholder="标签，用逗号隔开，最多 8 个，例如：日常, 记录" aria-label="文章标签" autocomplete="off" />
           </div>
           <div class="form-row">
+            <input type="text" id="postSeries" placeholder="所属合集（选填，同名文章会归到同一合集）" aria-label="所属合集" autocomplete="off" />
+          </div>
+          <div class="form-row">
             <input type="text" id="postCover" placeholder="封面图链接（可选，推荐 1200×630 横图）" aria-label="封面图链接" autocomplete="off" />
           </div>
           <p class="form-hint" style="margin-top:-6px;">封面建议用 16:9 左右横图，分享到社交平台时展示更完整；不需要封面可以留空。</p>
@@ -1441,6 +1461,7 @@ let currentPosts = [];
 let editingSlug = '';
 let draftDirty = false;
 let lastSnapshot = '';
+let coverUnavailable = false;
 
 const defaults = {
   owner: '1gmo-g',
@@ -1776,6 +1797,7 @@ function formSnapshot() {
     date: $('postDate').value,
     category: $('postCategory').value,
     tags: $('postTags').value,
+    series: $('postSeries').value,
     cover: $('postCover').value,
     excerpt: $('postExcerpt').value,
     body: $('postBody').value,
@@ -1789,6 +1811,7 @@ function fillForm(post) {
   $('postDate').value = post?.date || today();
   $('postCategory').value = post?.category || '';
   $('postTags').value = (post?.tags || []).join(', ');
+  $('postSeries').value = post?.series || '';
   $('postCover').value = post?.cover || '';
   $('postExcerpt').value = post?.excerpt || '';
   $('postBody').value = post?.body || '';
@@ -1815,6 +1838,7 @@ function restoreDraft(draft) {
   $('postDate').value = draft.date || today();
   $('postCategory').value = draft.category || '';
   $('postTags').value = draft.tags || '';
+  $('postSeries').value = draft.series || '';
   $('postCover').value = draft.cover || '';
   $('postExcerpt').value = draft.excerpt || '';
   $('postBody').value = draft.body || '';
@@ -1835,6 +1859,7 @@ function saveDraft() {
     date: $('postDate').value,
     category: $('postCategory').value,
     tags: $('postTags').value,
+    series: $('postSeries').value,
     cover: $('postCover').value,
     excerpt: $('postExcerpt').value,
     body: $('postBody').value,
@@ -1883,15 +1908,19 @@ function updatePreview() {
   const coverImg = $('previewCover');
   const coverStatus = $('coverStatus');
   if (cover && /^https?:\/\//.test(cover)) {
+    coverUnavailable = false;
     coverImg.hidden = false;
-    coverImg.src = cover;
+    coverImg.onload = () => { coverUnavailable = false; };
     coverImg.onerror = () => {
+      coverUnavailable = true;
       coverImg.hidden = true;
       coverStatus.hidden = false;
       coverStatus.textContent = '封面图无法加载，请检查链接是否有效；不需要封面可以清空。';
     };
+    coverImg.src = cover;
     coverStatus.hidden = true;
   } else {
+    coverUnavailable = false;
     coverImg.hidden = true;
     coverImg.removeAttribute('src');
     coverStatus.hidden = true;
@@ -1918,6 +1947,8 @@ function readForm() {
   }
   const category = $('postCategory').value.trim() || '未分类';
   if (category.length > 30) throw new Error('分类建议不超过 30 个字。');
+  const series = $('postSeries').value.trim();
+  if (series.length > 30) throw new Error('合集名称建议不超过 30 个字。');
   const tags = [...new Set(
     $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean)
   )];
@@ -1935,6 +1966,7 @@ function readForm() {
     category,
     excerpt: excerpt.length > 100 ? excerpt.slice(0, 100) + '…' : excerpt,
     tags,
+    series,
     cover,
     body,
     top: $('postTop').checked,
@@ -2020,7 +2052,7 @@ async function init() {
     }
   });
 
-  const draftFields = ['postTitle', 'postDate', 'postCategory', 'postTags', 'postCover', 'postExcerpt', 'postBody', 'postTop'];
+  const draftFields = ['postTitle', 'postDate', 'postCategory', 'postTags', 'postSeries', 'postCover', 'postExcerpt', 'postBody', 'postTop'];
   draftFields.forEach((id) => {
     const el = $(id);
   el.addEventListener('input', saveDraft);
@@ -2039,6 +2071,7 @@ async function init() {
     $('adminHint').textContent = '正在提交…';
     try {
       const post = readForm();
+      const coverWarning = post.cover && coverUnavailable ? '封面链接当前无法打开，仍可继续发布；建议稍后换成有效图片地址。' : '';
       const idx = currentPosts.findIndex((p) => p.slug === post.slug);
       if (idx >= 0) currentPosts[idx] = post;
       else currentPosts.unshift(post);
@@ -2050,7 +2083,7 @@ async function init() {
       const saved = currentPosts.find((p) => p.slug === post.slug) || post;
       fillForm(saved);
       $('postSelect').value = encodeURIComponent(saved.slug);
-      $('adminHint').textContent = '发布成功，数据已提交；稍等几秒后刷新首页即可看到。';
+      $('adminHint').textContent = coverWarning || '发布成功，数据已提交；稍等几秒后刷新首页即可看到。';
     } catch (err) {
       $('adminHint').textContent = friendlyFetchError(err);
     } finally {
