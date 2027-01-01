@@ -1451,6 +1451,7 @@ function enhancePostContent(container) {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'code-copy';
+    copy.setAttribute('aria-label', '复制代码');
     copy.textContent = '复制';
     copy.addEventListener('click', async () => {
       const text = code ? code.textContent : pre.textContent;
@@ -1753,7 +1754,7 @@ function inlineMarkdown(text) {
   let html = escapeHtml(text || '');
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) =>
-    `<img src="${safeUrl(url)}" alt="${escapeHtml(alt)}" loading="lazy" />`);
+    `<img src="${safeUrl(url)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />`);
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) =>
     `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
   html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
@@ -1804,7 +1805,7 @@ function renderMarkdown(md) {
     const imageMatch = block.trim().match(/!\[([^\]]*)\]\(([^)]+)\)/);
     if (imageMatch) {
       return `<figure class="content-image">
-        <img src="${safeUrl(imageMatch[2])}" alt="${escapeHtml(imageMatch[1])}" loading="lazy" />
+        <img src="${safeUrl(imageMatch[2])}" alt="${escapeHtml(imageMatch[1])}" loading="lazy" decoding="async" />
         ${imageMatch[1] ? `<figcaption>${escapeHtml(imageMatch[1])}</figcaption>` : ''}
       </figure>`;
     }
@@ -1891,7 +1892,7 @@ function postCardHtml(p) {
   if (cover) {
     const articleLink = articleUrl(p.slug);
     coverHtml = cover.startsWith('http')
-      ? `<a class="post-card-cover-image" href="${articleLink}"><img src="${safeUrl(cover)} alt="${escapeHtml(p.title)}" loading="lazy" /></a>`
+      ? `<a class="post-card-cover-image" href="${articleLink}"><img src="${safeUrl(cover)} alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" /></a>`
       : `<a class="post-card-cover ${escapeHtml(cover)}" href="${articleLink}">截图</a>`;
   }
   const tagsHtml = (p.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
@@ -1948,6 +1949,11 @@ function renderCategoryPage() {
     const desc = document.querySelector('.page-desc');
     if (title) title.textContent = `分类：${current}`;
     if (desc) desc.textContent = `查看分类「${current}」下的全部文章。`;
+    const pageUrl = `${SITE_URL}category.html#cat=${encodeURIComponent(current)}`;
+    setMeta('metaCanonical', 'href', pageUrl);
+    setMeta('ogUrl', 'content', pageUrl);
+    setMeta('ogTitle', 'content', `分类：${current} - 跨年那天制作了一个网站`);
+    setMeta('ogDescription', 'content', `查看分类「${current}」下的全部文章。`);
     return;
   }
 
@@ -1978,6 +1984,11 @@ function renderTagsPage() {
     const desc = document.querySelector('.page-desc');
     if (title) title.textContent = `标签：${current}`;
     if (desc) desc.textContent = `查看标签「${current}」下的全部文章。`;
+    const pageUrl = `${SITE_URL}tags.html#tag=${encodeURIComponent(current)}`;
+    setMeta('metaCanonical', 'href', pageUrl);
+    setMeta('ogUrl', 'content', pageUrl);
+    setMeta('ogTitle', 'content', `标签：${current} - 跨年那天制作了一个网站`);
+    setMeta('ogDescription', 'content', `查看标签「${current}」下的全部文章。`);
     return;
   }
 
@@ -2317,6 +2328,14 @@ if (searchInput) {
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value.trim();
     renderPosts(1);
+  });
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    const editable = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+    if (e.key === '/' && !editable) {
+      e.preventDefault();
+      searchInput.focus();
+    }
   });
 }
 if (sortSelect) {
