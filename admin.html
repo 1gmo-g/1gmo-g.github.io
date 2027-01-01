@@ -1383,8 +1383,12 @@ body.admin-page #deleteBtn {
               <input type="text" id="cfgPath" placeholder="数据文件路径" aria-label="数据文件路径" autocomplete="off" />
             </div>
             <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）" aria-label="GitHub 个人访问令牌" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
+            <p class="form-hint" style="margin-top:8px;">支持后台链接自动带入：<code>admin.html#token=你的令牌</code>；加载后会保存在当前浏览器，地址栏自动清除令牌。</p>
             <textarea id="cfgHook" rows="2" placeholder="部署钩子地址（选填；GitHub Pages 一般不需要，仅旧 Netlify 备用站使用）" aria-label="部署钩子地址" autocomplete="off"></textarea>
-            <button type="button" class="submit-btn" id="saveCfg">保存设置</button>
+            <div class="admin-actions">
+              <button type="button" class="submit-btn" id="saveCfg">保存设置</button>
+              <button type="button" class="submit-btn" id="copyTokenLinkBtn" style="background:#385f46;">复制带令牌链接</button>
+            </div>
           </div>
         </details>
       </section>
@@ -1394,7 +1398,7 @@ body.admin-page #deleteBtn {
       <section class="widget">
         <h3 class="widget-title">使用说明</h3>
         <ul class="info-list">
-          <li><strong>1.</strong> 首次进入先在“后台设置”填写 GitHub 令牌；部署钩子一般留空。</li>
+          <li><strong>1.</strong> 首次进入先在“后台设置”填写 GitHub 令牌；也可打开带 <code>#token=令牌</code> 的后台链接自动填入，部署钩子一般留空。</li>
           <li><strong>2.</strong> 选择“新建文章”，填写标题、分类、标签、摘要和正文；未发布草稿会自动存在当前浏览器。</li>
           <li><strong>3.</strong> 点“保存并发布”，提交成功后刷新首页即可看到新文章；“导出 JSON”可备份文章数据。</li>
           <li><strong>4.</strong> 令牌不要发给别人，也不要截图外发。</li>
@@ -1493,17 +1497,39 @@ function renderAdminMarkdown(md) {
   }).join('');
 }
 
+function getIncomingCfg() {
+  const params = new URLSearchParams(location.search);
+  const hash = location.hash.replace(/^#/, '');
+  if (hash) new URLSearchParams(hash).forEach((value, key) => params.set(key, value));
+  const incoming = {};
+  ['owner', 'repo', 'branch', 'path', 'token', 'hook'].forEach((key) => {
+    const value = params.get(key);
+    if (value) incoming[key] = value.trim();
+  });
+  return incoming;
+}
+
+function persistCfg(cfg) {
+  try { localStorage.setItem(cfgKey, JSON.stringify(cfg)); } catch (e) {}
+}
+
 function loadCfg() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(cfgKey) || '{}'); } catch (e) {}
-  const cfg = { ...defaults, ...saved };
+  const incoming = getIncomingCfg();
+  const cfg = { ...defaults, ...saved, ...incoming };
   $('cfgOwner').value = cfg.owner;
   $('cfgRepo').value = cfg.repo;
   $('cfgBranch').value = cfg.branch;
   $('cfgPath').value = cfg.path;
   $('cfgToken').value = cfg.token;
   $('cfgHook').value = cfg.hook;
-  return cfg;
+  persistCfg(cfg);
+
+  if (Object.keys(incoming).length) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+  return { cfg, incoming };
 }
 
 function readCfg() {
@@ -1778,8 +1804,11 @@ function exportPosts() {
 }
 
 async function init() {
-  const cfg = loadCfg();
+  const { cfg, incoming } = loadCfg();
   $('postDate').value = today();
+  if (incoming.token) {
+    $('adminHint').textContent = '已从后台链接自动带入令牌，并保存在当前浏览器。';
+  }
 
   $('postSelect').addEventListener('change', () => {
     editingSlug = decodeURIComponent($('postSelect').value || '');
@@ -1788,8 +1817,23 @@ async function init() {
   });
 
   $('saveCfg').addEventListener('click', () => {
-    localStorage.setItem(cfgKey, JSON.stringify(readCfg()));
+    persistCfg(readCfg());
     $('adminHint').textContent = '设置已保存在当前浏览器。';
+  });
+
+  $('copyTokenLinkBtn').addEventListener('click', async () => {
+    const cfg = readCfg();
+    if (!cfg.token) {
+      $('adminHint').textContent = '当前还没有令牌，请先填写 GitHub 令牌。';
+      return;
+    }
+    const link = `${location.origin}${location.pathname}#token=${encodeURIComponent(cfg.token)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      $('adminHint').textContent = '已复制带令牌链接；只能在自己设备或私人聊天里使用，不要公开分享。';
+    } catch (e) {
+      $('adminHint').textContent = '复制失败：可手动打开后台地址，并在末尾加上 #token=你的令牌。';
+    }
   });
 
   const draftFields = ['postTitle', 'postDate', 'postCategory', 'postTags', 'postCover', 'postExcerpt', 'postBody', 'postTop'];
