@@ -834,7 +834,12 @@ body.theme-dark .comments { color-scheme: dark; }
   .nav-next { text-align: left; }
   .search-row { flex-direction: column; }
   .form-row { flex-direction: column; }
+  .post-content pre { overflow-x: auto; }
+  .post-content pre code { white-space: pre-wrap; word-break: break-word; }
 }
+
+/* 翻页 / 搜索回顶时，避免被顶部导航遮挡 */
+#postList { scroll-margin-top: 84px; }
 
 /* ============ 首页横幅 ============ */
 .hero {
