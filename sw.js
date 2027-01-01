@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blog-shell-v19';
+const CACHE_NAME = 'blog-shell-v20';
 const CORE_PAGES = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const CORE_PAGES = [
   './series.html',
   './archive.html',
   './about.html',
+  './assistant.html',
   './404.html',
   './favicon.svg',
   './apple-touch-icon.png',
