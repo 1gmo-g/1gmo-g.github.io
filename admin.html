@@ -330,6 +330,7 @@ a:hover { color: var(--accent-dark); }
   height: auto;
   border-radius: 12px;
   border: 1px solid var(--border);
+  cursor: zoom-in;
 }
 .table-wrap { overflow-x: auto; margin: 16px 0; }
 .post-content table {
@@ -677,6 +678,8 @@ body.theme-dark .comments { color-scheme: dark; }
   color: var(--muted);
   margin-bottom: 10px;
 }
+
+.admin-preview-head .warn { color: #b3402f; font-weight: 600; }
 
 #previewCover {
   display: block;
@@ -1857,8 +1860,12 @@ function updatePreview() {
   const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   const bodyWords = body.replace(/\s+/g, '').length;
   const longTag = tags.find((tag) => tag.length > 20);
+  const excerptOver = excerpt.length > 100;
   const tagTip = tags.length > 8 ? ' · 标签最多 8 个' : longTag ? ' · 标签过长' : '';
-  $('previewStats').textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个${tagTip}`;
+  const excerptTip = excerptOver ? ' · 摘要超长' : '';
+  const stats = $('previewStats');
+  stats.textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个${excerptTip}${tagTip}`;
+  stats.classList.toggle('warn', excerptOver || tags.length > 8 || !!longTag);
   $('previewBody').innerHTML = renderAdminMarkdown(body) || '<p class="empty-tip">正文预览会显示在这里。</p>';
 
   const cover = $('postCover').value.trim();
