@@ -739,6 +739,21 @@ body.theme-dark .comments { color-scheme: dark; }
 }
 
 .toc { display: flex; flex-direction: column; }
+.toc-widget summary.toc-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toc-widget summary.toc-summary::after {
+  content: '▾';
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+.toc-widget:not([open]) summary.toc-summary::after { transform: rotate(-90deg); }
+.toc-widget:not([open]) .toc { display: none; }
 .toc-link {
   padding: 7px 10px;
   border-radius: 8px;
@@ -1050,7 +1065,8 @@ body.theme-dark .comments { color-scheme: dark; }
 .page-title { font-size: 26px; margin-bottom: 8px; }
 .page-desc { color: var(--muted); font-size: 14px; }
 
-.category-grid {
+.category-grid,
+.series-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 18px;
@@ -1129,7 +1145,8 @@ body.theme-dark .comments { color-scheme: dark; }
 
 /* ============ 窄屏适配 ============ */
 @media (max-width: 900px) {
-  .category-grid { grid-template-columns: 1fr; }
+  .category-grid,
+  .series-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .post-card { flex-direction: column; }
