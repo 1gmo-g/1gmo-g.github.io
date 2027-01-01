@@ -1465,13 +1465,19 @@ function renderAdminMarkdown(md) {
   const restHtml = (rest) => {
     const items = rest.filter(Boolean);
     if (!items.length) return '';
-    const listItems = items.filter((line) => /^-\s+/.test(line));
-    if (listItems.length === items.length) {
+    const ulItems = items.filter((line) => /^-\s+/.test(line));
+    const olItems = items.filter((line) => /^\d+\.\s+/.test(line));
+    if (ulItems.length === items.length) {
       return `<ul>${items.map((line) => `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
     }
-    return items.map((line) => /^-\s+/.test(line)
-      ? `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`
-      : `<p>${inlineAdmin(line)}</p>`).join('');
+    if (olItems.length === items.length) {
+      return `<ol>${items.map((line) => `<li>${inlineAdmin(line.replace(/^\d+\.\s+/, ''))}</li>`).join('')}</ol>`;
+    }
+    return items.map((line) => {
+      if (/^-\s+/.test(line)) return `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`;
+      if (/^\d+\.\s+/.test(line)) return `<li>${inlineAdmin(line.replace(/^\d+\.\s+/, ''))}</li>`;
+      return `<p>${inlineAdmin(line)}</p>`;
+    }).join('');
   };
   return blocks.map((block) => {
     const lines = block.split('\n').map((line) => line.trimEnd());
