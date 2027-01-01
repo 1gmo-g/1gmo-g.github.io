@@ -1338,8 +1338,9 @@ body.admin-page #deleteBtn {
             <input type="text" id="postTags" placeholder="标签，用逗号隔开，最多 8 个，例如：日常, 记录" aria-label="文章标签" autocomplete="off" />
           </div>
           <div class="form-row">
-            <input type="text" id="postCover" placeholder="封面图链接（可选）" aria-label="封面图链接" autocomplete="off" />
+            <input type="text" id="postCover" placeholder="封面图链接（可选，推荐 1200×630 横图）" aria-label="封面图链接" autocomplete="off" />
           </div>
+          <p class="form-hint" style="margin-top:-6px;">封面建议用 16:9 左右横图，分享到社交平台时展示更完整；不需要封面可以留空。</p>
           <textarea id="postExcerpt" rows="2" placeholder="一句话摘要（选填）" aria-label="一句话摘要" autocomplete="off"></textarea>
           <textarea id="postBody" rows="10" placeholder="正文，支持换行；小标题用 ## ，列表用 - 开头" aria-label="文章正文" required></textarea>
 
@@ -1367,6 +1368,7 @@ body.admin-page #deleteBtn {
           <div class="admin-actions">
             <button type="submit" class="submit-btn" id="saveBtn">保存并发布</button>
             <a class="submit-btn" id="previewLink" href="#" hidden rel="noopener">查看线上文章</a>
+            <button type="button" class="submit-btn" id="copyLinkBtn" hidden style="background:#385f46;">复制文章链接</button>
             <button type="button" class="submit-btn" id="deleteBtn" style="background:#7a2f2b;">删除这篇</button>
             <button type="button" class="submit-btn" id="exportBtn" style="background:#385f46;">导出 JSON</button>
             <button type="button" class="submit-btn" id="clearDraftBtn" style="background:#6b6258;">清除草稿</button>
@@ -1738,16 +1740,26 @@ function renderAdminStats(post) {
   }
 }
 
+function articlePublicUrl(slug) {
+  return `${location.origin}/article.html?slug=${encodeURIComponent(slug)}`;
+}
+
 function updatePreviewLink(post) {
   const link = $('previewLink');
-  if (!link) return;
+  const copyBtn = $('copyLinkBtn');
   const slug = post?.slug || '';
   if (slug) {
-    link.href = `article.html?slug=${encodeURIComponent(slug)}`;
-    link.hidden = false;
+    if (link) {
+      link.href = `article.html?slug=${encodeURIComponent(slug)}`;
+      link.hidden = false;
+    }
+    if (copyBtn) copyBtn.hidden = false;
   } else {
-    link.removeAttribute('href');
-    link.hidden = true;
+    if (link) {
+      link.removeAttribute('href');
+      link.hidden = true;
+    }
+    if (copyBtn) copyBtn.hidden = true;
   }
 }
 
@@ -1972,6 +1984,21 @@ async function init() {
       $('adminHint').textContent = '已复制带令牌链接；只能在自己设备或私人聊天里使用，不要公开分享。';
     } catch (e) {
       $('adminHint').textContent = '复制失败：可手动打开后台地址，并在末尾加上 #token=你的令牌。';
+    }
+  });
+
+  $('copyLinkBtn').addEventListener('click', async () => {
+    const slug = editingSlug;
+    if (!slug) {
+      $('adminHint').textContent = '当前还没有可复制的文章链接。';
+      return;
+    }
+    const url = articlePublicUrl(slug);
+    try {
+      await navigator.clipboard.writeText(url);
+      $('adminHint').textContent = '已复制文章公开链接。';
+    } catch (e) {
+      $('adminHint').textContent = '复制失败：文章链接是 ' + url;
     }
   });
 
