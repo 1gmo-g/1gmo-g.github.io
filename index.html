@@ -7,6 +7,8 @@
   <title>跨年那天制作了一个网站 - 一个记录日常与分享的个人博客</title>
   <meta name="description" content="个人博客首页：文章列表、分类标签、关于与归档。" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://giscus.app" crossorigin />
+  <link rel="preconnect" href="https://api.github.com" />
   <link rel="canonical" href="https://1gmo-g.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="跨年那天制作了一个网站" />
@@ -444,6 +446,8 @@ a:hover { color: var(--accent-dark); }
   border-top: 1px solid var(--border);
 }
 
+.post-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
 .like-btn {
   background: var(--accent-soft);
   border: none;
@@ -454,6 +458,7 @@ a:hover { color: var(--accent-dark); }
   color: var(--accent-dark);
 }
 .like-btn.liked { background: var(--accent); color: #fff; }
+.share-btn { background: transparent; border: 1px solid var(--border); }
 
 .post-nav { display: flex; gap: 18px; font-size: 14px; }
 
@@ -861,6 +866,11 @@ body.theme-dark .comments.theme-light .avatar {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+.search-status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 /* ============ 文章归档 ============ */
 .archive-list {
@@ -1173,6 +1183,7 @@ body.admin-page #deleteBtn {
     <div class="main-col">
       <div class="search-box">
         <input id="postSearch" type="search" placeholder="搜索标题、摘要、正文或标签…" aria-label="搜索文章" />
+        <p class="search-status" id="searchStatus" aria-live="polite"></p>
       </div>
       <div class="post-list" id="postList">
         <!-- 文章卡片由 main.js 渲染 -->
@@ -1384,6 +1395,35 @@ if (likeBtn && likeCount) {
   });
 }
 
+// ===== 详情页：分享 / 复制链接 =====
+const shareBtn = document.getElementById('shareBtn');
+const shareText = document.getElementById('shareText');
+let currentDetailPost = null;
+if (shareBtn) {
+  shareBtn.addEventListener('click', async () => {
+    if (!currentDetailPost) return;
+    const url = absoluteArticleUrl(currentDetailPost.slug);
+    const shareData = {
+      title: currentDetailPost.title,
+      text: currentDetailPost.excerpt || currentDetailPost.title,
+      url,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (e) {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      if (shareText) shareText.textContent = '已复制';
+      setTimeout(() => { if (shareText) shareText.textContent = '分享'; }, 1600);
+    } catch (e) {
+      if (shareText) shareText.textContent = '复制失败';
+    }
+  });
+}
+
 // ===== 评论 / 留言表单：前端校验并追加到列表（列表可空） =====
 const commentForm = document.getElementById('commentForm');
 const commentList = document.getElementById('commentList');
@@ -1474,6 +1514,7 @@ const PAGE_SIZE = 4;
 const postList = document.getElementById('postList');
 const pagination = document.getElementById('pagination');
 const searchInput = document.getElementById('postSearch');
+const searchStatus = document.getElementById('searchStatus');
 let searchQuery = '';
 
 function normalizeText(value) {
@@ -1562,6 +1603,7 @@ function inlineMarkdown(text) {
     `<img src="${safeUrl(url)}" alt="${escapeHtml(alt)}" loading="lazy" />`);
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) =>
     `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+  html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   return html;
@@ -1780,6 +1822,14 @@ function renderPosts(page) {
   const slice = list.slice(start, start + PAGE_SIZE);
   renderPostCards(slice, postList);
 
+  if (searchStatus) {
+    if (!list.length) {
+      searchStatus.textContent = searchQuery ? '没有找到匹配的文章。' : '暂无文章。';
+    } else {
+      searchStatus.textContent = searchQuery ? `找到 ${list.length} 篇相关文章` : `共 ${list.length} 篇文章`;
+    }
+  }
+
   if (pagination) {
     let html = '';
     for (let i = 1; i <= totalPages; i++) {
@@ -1938,6 +1988,8 @@ function renderDetail() {
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
     buildToc();
+    currentDetailPost = null;
+    if (shareBtn) shareBtn.hidden = true;
     if (commentTitle) commentTitle.textContent = '0 条评论';
     initGiscus(null);
     renderRelated(null);
@@ -1968,10 +2020,17 @@ function renderDetail() {
     dateModified: post.date || '',
     mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
     url: pageUrl,
-    author: { '@type': 'Person', name: '墨' },
-    publisher: { '@type': 'Organization', name: '跨年那天制作了一个网站' },
+    author: { '@type': 'Person', name: '墨', url: SITE_URL },
+    publisher: {
+      '@type': 'Organization',
+      name: '跨年那天制作了一个网站',
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}og.svg` },
+    },
   });
   if (likeBtn) likeBtn.dataset.slug = post.slug;
+  currentDetailPost = post;
+  if (shareBtn) shareBtn.hidden = false;
+  if (shareText) shareText.textContent = '分享';
   try {
     if (localStorage.getItem(`blog-like:${post.slug}`)) {
       liked = true;
