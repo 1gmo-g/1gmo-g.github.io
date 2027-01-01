@@ -1390,6 +1390,12 @@ function initGiscus(post) {
   mount.appendChild(script);
 }
 
+function initPageGiscus() {
+  const mount = document.getElementById('giscusMount');
+  if (!mount || document.querySelector('.post-title')) return;
+  initGiscus({ slug: 'about-page' });
+}
+
 function renderArchive() {
   const archive = document.getElementById('archiveList');
   if (!archive) return;
@@ -1498,6 +1504,7 @@ async function loadPosts() {
   renderTagsPage();
   renderArchive();
   renderDetail();
+  initPageGiscus();
 }
 
 // 先按空数据渲染一版，避免接口慢或失败时页面一直停留在默认占位内容
@@ -1509,6 +1516,7 @@ renderCategoryPage();
 renderTagsPage();
 renderArchive();
 renderDetail();
+initPageGiscus();
 
 if (searchInput) {
   searchInput.addEventListener('input', () => {
