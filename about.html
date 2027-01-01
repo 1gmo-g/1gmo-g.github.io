@@ -666,6 +666,39 @@ body.theme-dark .comments { color-scheme: dark; }
 
 .form-hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
+.admin-preview {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.admin-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+#previewCover {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.admin-preview-body { min-height: 120px; }
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* ============ 侧边栏 ============ */
 .sidebar { display: flex; flex-direction: column; gap: 24px; }
 
@@ -1579,43 +1612,6 @@ if (shareBtn) {
     } catch (e) {
       if (shareText) shareText.textContent = '复制失败';
     }
-  });
-}
-
-// ===== 评论 / 留言表单：前端校验并追加到列表（列表可空） =====
-const commentForm = document.getElementById('commentForm');
-const commentList = document.getElementById('commentList');
-const formHint = document.getElementById('formHint');
-
-if (commentForm) {
-  commentForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('cName').value.trim();
-    const content = document.getElementById('cContent').value.trim();
-
-    if (!name || !content) {
-      if (formHint) formHint.textContent = '昵称和内容不能为空。';
-      return;
-    }
-
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
-    if (commentList) {
-      const li = document.createElement('li');
-      li.className = 'comment';
-      li.innerHTML = `
-        <div class="avatar">${escapeHtml(name.charAt(0).toUpperCase())}</div>
-        <div class="comment-body">
-          <div class="comment-head"><strong>${escapeHtml(name)}</strong><span class="comment-time">${time}</span></div>
-          <p>${escapeHtml(content)}</p>
-        </div>`;
-      commentList.appendChild(li);
-    }
-
-    commentForm.reset();
-    if (formHint) formHint.textContent = '已提交（本地演示，刷新后不会保留；接入后端后会持久化）。';
   });
 }
 
