@@ -29,6 +29,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="article:published_time" id="articlePublished" content="" />
   <meta property="article:modified_time" id="articleModified" content="" />
+  <meta property="article:tag" id="articleTags" content="" />
   <link rel="alternate" type="application/rss+xml" title="跨年那天制作了一个网站" href="feed.xml" />
   <style>
 /* ============ 基础与变量 ============ */
@@ -2212,8 +2213,9 @@ function renderHot() {
 }
 
 function relatedPosts(post) {
+  if (!post) return [];
   const postTags = new Set(post.tags || []);
-  return posts
+  const scored = posts
     .filter((p) => p.slug !== post.slug)
     .map((p) => {
       let score = 0;
@@ -2223,9 +2225,15 @@ function relatedPosts(post) {
       return { post: p, score };
     })
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || String(b.post.date || '').localeCompare(String(a.post.date || '')))
-    .slice(0, 4)
-    .map((item) => item.post);
+    .sort((a, b) => b.score - a.score || String(b.post.date || '').localeCompare(String(a.post.date || '')));
+
+  const related = scored.slice(0, 4).map((item) => item.post);
+  const relatedIds = new Set(related.map((p) => p.slug));
+  const fallback = posts
+    .filter((p) => p.slug !== post.slug && !relatedIds.has(p.slug))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    .slice(0, Math.max(0, 4 - related.length));
+  return [...related, ...fallback].slice(0, 4);
 }
 
 function renderRelated(post) {
@@ -2475,6 +2483,7 @@ function renderDetail() {
   if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
   if (breadcrumbCategory) breadcrumbCategory.textContent = categoryOf(post);
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  setMeta('articleTags', 'content', (post.tags || []).join(', '));
   if (content) content.innerHTML = renderMarkdown(post.body);
   enhancePostContent(content);
   buildToc();
@@ -2555,6 +2564,17 @@ if (searchInput) {
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value.trim();
     renderPosts(1);
+  });
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (searchInput.value) {
+        searchInput.value = '';
+        searchQuery = '';
+        renderPosts(1);
+      } else {
+        searchInput.blur();
+      }
+    }
   });
   document.addEventListener('keydown', (e) => {
     const tag = (document.activeElement && document.activeElement.tagName) || '';
