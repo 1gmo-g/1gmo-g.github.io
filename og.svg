@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171313"/>
+      <stop offset="55%" stop-color="#231b1b"/>
+      <stop offset="100%" stop-color="#3a2322"/>
+    </linearGradient>
+    <radialGradient id="seal" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#e05a4a"/>
+      <stop offset="100%" stop-color="#8f241d"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1020" cy="120" r="180" fill="rgba(194,59,48,0.12)"/>
+  <circle cx="160" cy="520" r="220" fill="rgba(47,111,116,0.10)"/>
+  <g opacity="0.22" fill="#7eb280">
+    <path d="M920 450 q42 -18 72 12 q-42 22 -72 -12 Z"/>
+    <path d="M980 390 q44 -14 70 18 q-44 20 -70 -18 Z"/>
+    <path d="M1040 470 q38 -20 66 10 q-40 22 -66 -10 Z"/>
+    <path d="M180 150 q38 -18 66 12 q-38 20 -66 -12 Z"/>
+  </g>
+  <rect x="116" y="150" width="118" height="118" rx="28" fill="url(#seal)"/>
+  <text x="175" y="228" text-anchor="middle" font-family="STSong, SimSun, serif" font-size="58" font-weight="700" fill="#f5efe2">墨</text>
+  <text x="280" y="205" font-family="STSong, SimSun, serif" font-size="58" font-weight="700" fill="#f1e7e3">跨年那天制作了一个网站</text>
+  <text x="282" y="272" font-family="STSong, SimSun, serif" font-size="28" fill="#b79791">一个记录日常与分享的个人博客</text>
+  <rect x="116" y="390" width="180" height="4" rx="2" fill="#c23b30"/>
+  <text x="116" y="462" font-family="STSong, SimSun, serif" font-size="26" fill="#d8c8c2">竹影落笺，随笔留声</text>
+</svg>
