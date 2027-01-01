@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e9eeec" />
   <title>发布后台 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -68,6 +69,8 @@ body.theme-dark {
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
+
+h2, h3, [id] { scroll-margin-top: 88px; }
 
 body {
   font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun",
@@ -998,6 +1001,15 @@ body.admin-page #deleteBtn {
   box-shadow: 0 2px 10px rgba(122, 47, 43, 0.28);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 </style>
 </head>
 <body class="admin-page theme-light">
@@ -1062,7 +1074,7 @@ body.admin-page #deleteBtn {
               <input type="text" id="cfgBranch" placeholder="分支" />
               <input type="text" id="cfgPath" placeholder="数据文件路径" />
             </div>
-            <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）"></textarea>
+            <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
             <textarea id="cfgHook" rows="2" placeholder="部署钩子地址（选填；GitHub Pages 一般不需要，仅旧 Netlify 备用站使用）"></textarea>
             <button type="button" class="submit-btn" id="saveCfg">保存设置</button>
           </div>
