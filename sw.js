@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blog-shell-v12';
+const CACHE_NAME = 'blog-shell-v13';
 const CORE_PAGES = [
   './',
   './index.html',
