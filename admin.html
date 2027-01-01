@@ -1572,6 +1572,16 @@ function today() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+function plainTextMarkdown(text) {
+  return String(text || '')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+    .replace(/[`*~#>]/g, '')
+    .replace(/^[-•]\s+|^\d+\.\s+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function base64Json(data) {
   return btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
 }
@@ -1826,7 +1836,8 @@ function readForm() {
     $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean)
   )];
   const excerptInput = $('postExcerpt').value.trim();
-  const excerpt = excerptInput || body.split(/\n/).map((line) => line.trim()).find(Boolean) || title;
+  const firstBodyLine = body.split(/\n/).map((line) => line.trim()).find(Boolean) || title;
+  const excerpt = excerptInput || plainTextMarkdown(firstBodyLine) || title;
   return {
     ...old,
     slug,
