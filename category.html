@@ -344,6 +344,12 @@ a:hover { color: var(--accent-dark); }
   text-align: left;
 }
 .post-content th { background: var(--accent-soft); font-weight: 700; }
+mark {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-radius: 4px;
+  padding: 0 2px;
+}
 .content-image { margin: 18px 0; }
 .content-image figcaption {
   margin-top: 8px;
@@ -1552,16 +1558,7 @@ function postsMatching(query) {
   const q = normalizeText(query);
   const list = sortedPosts();
   if (!q) return list;
-  return list.filter((p) => {
-    const haystack = [
-      p.title,
-      p.excerpt,
-      p.body,
-      categoryOf(p),
-      ...(p.tags || []),
-    ].map(normalizeText).join(' ');
-    return haystack.includes(q);
-  });
+  return list.filter((p) => normalizeText(plainText(p)).includes(q));
 }
 
 function slugify(str) {
@@ -1575,6 +1572,26 @@ function previewText(post) {
   const body = String(post.body || '').trim();
   if (!body) return post.excerpt || '';
   return body.split(/\n+/).slice(0, 3).join(' / ');
+}
+
+function plainText(post) {
+  return [post.title, post.excerpt, post.body, categoryOf(post), ...(post.tags || [])]
+    .map(String)
+    .join(' ');
+}
+
+function readingMinutes(post) {
+  const count = String(post.body || '').replace(/\s+/g, '').length;
+  if (count <= 0) return 0;
+  return Math.max(1, Math.round(count / 300));
+}
+
+function highlightMatch(text, query) {
+  const safe = escapeHtml(text || '');
+  const q = normalizeText(query || '');
+  if (!q) return safe;
+  const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safe.replace(new RegExp(`(${escapedQuery})`, 'gi'), '<mark>$1</mark>');
 }
 
 function safeUrl(url) {
@@ -1735,10 +1752,10 @@ function postCardHtml(p) {
     <div class="post-card-body">
       <h2 class="post-card-title">
         ${p.top ? '<span class="badge-top">置顶</span>' : ''}
-        <a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a>
+        <a href="${articleUrl(p.slug)}">${highlightMatch(p.title, searchQuery)}</a>
       </h2>
-      <p class="excerpt">${escapeHtml(p.excerpt || '')}</p>
-      <p class="body-preview">${escapeHtml(previewText(p))}</p>
+      <p class="excerpt">${highlightMatch(p.excerpt, searchQuery)}</p>
+      <p class="body-preview">${highlightMatch(previewText(p), searchQuery)}</p>
       <div class="card-meta">
         <span>📅 ${escapeHtml(p.date || '')}</span>
         <span>🗂 ${escapeHtml(categoryOf(p))}</span>
@@ -1979,6 +1996,7 @@ function renderDetail() {
   const views = document.querySelector('.meta-views');
   const comments = document.querySelector('.meta-comments');
   const words = document.querySelector('.meta-words');
+  const readTime = document.querySelector('.meta-read');
   const tags = document.querySelector('.post-tags');
   const content = document.querySelector('.post-content');
   const nav = document.querySelector('.post-nav');
@@ -1991,6 +2009,7 @@ function renderDetail() {
     if (views) views.textContent = '0 次浏览';
     if (comments) comments.textContent = '0 条评论';
     if (words) words.textContent = '0 字';
+    if (readTime) readTime.textContent = '约 0 分钟';
     if (tags) tags.innerHTML = '';
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
@@ -2048,6 +2067,7 @@ function renderDetail() {
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
+  if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
   enhancePostContent(content);
