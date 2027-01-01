@@ -1355,6 +1355,7 @@ body.admin-page #deleteBtn {
             </div>
             <img id="previewCover" alt="封面预览" hidden />
             <p id="coverStatus" class="form-hint" hidden></p>
+            <p id="slugPreview" class="form-hint" style="margin-top:0;">链接：—</p>
             <div class="admin-preview-body post-content" id="previewBody">
               <p class="empty-tip">正文预览会显示在这里。</p>
             </div>
@@ -1856,16 +1857,23 @@ function clearDraft() {
 
 function updatePreview() {
   const body = $('postBody').value || '';
+  const title = $('postTitle').value.trim();
   const excerpt = $('postExcerpt').value.trim();
   const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
   const bodyWords = body.replace(/\s+/g, '').length;
   const longTag = tags.find((tag) => tag.length > 20);
   const excerptOver = excerpt.length > 100;
+  const titleOver = title.length > 80;
   const tagTip = tags.length > 8 ? ' · 标签最多 8 个' : longTag ? ' · 标签过长' : '';
   const excerptTip = excerptOver ? ' · 摘要超长' : '';
+  const slug = editingSlug || slugify(title);
   const stats = $('previewStats');
-  stats.textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个${excerptTip}${tagTip}`;
-  stats.classList.toggle('warn', excerptOver || tags.length > 8 || !!longTag);
+  stats.textContent = `标题 ${title.length}/80 · 正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个${excerptTip}${tagTip}`;
+  stats.classList.toggle('warn', excerptOver || titleOver || tags.length > 8 || !!longTag);
+  const slugPreview = $('slugPreview');
+  if (slugPreview) {
+    slugPreview.textContent = title ? `链接：article.html?slug=${encodeURIComponent(slug)}` : '链接：—';
+  }
   $('previewBody').innerHTML = renderAdminMarkdown(body) || '<p class="empty-tip">正文预览会显示在这里。</p>';
 
   const cover = $('postCover').value.trim();
