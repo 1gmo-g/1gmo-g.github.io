@@ -652,6 +652,9 @@ body.theme-dark .comments { color-scheme: dark; }
   padding: 10px 26px;
   font-size: 15px;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 .submit-btn:hover { background: var(--accent-dark); }
 
@@ -1363,6 +1366,7 @@ body.admin-page #deleteBtn {
           </div>
           <div class="admin-actions">
             <button type="submit" class="submit-btn" id="saveBtn">保存并发布</button>
+            <a class="submit-btn" id="previewLink" href="#" hidden rel="noopener">查看线上文章</a>
             <button type="button" class="submit-btn" id="deleteBtn" style="background:#7a2f2b;">删除这篇</button>
             <button type="button" class="submit-btn" id="exportBtn" style="background:#385f46;">导出 JSON</button>
             <button type="button" class="submit-btn" id="clearDraftBtn" style="background:#6b6258;">清除草稿</button>
@@ -1734,6 +1738,19 @@ function renderAdminStats(post) {
   }
 }
 
+function updatePreviewLink(post) {
+  const link = $('previewLink');
+  if (!link) return;
+  const slug = post?.slug || '';
+  if (slug) {
+    link.href = `article.html?slug=${encodeURIComponent(slug)}`;
+    link.hidden = false;
+  } else {
+    link.removeAttribute('href');
+    link.hidden = true;
+  }
+}
+
 function formSnapshot() {
   return JSON.stringify({
     title: $('postTitle').value,
@@ -1758,6 +1775,7 @@ function fillForm(post) {
   $('postBody').value = post?.body || '';
   $('postTop').checked = !!post?.top;
   renderAdminStats(post);
+  updatePreviewLink(post);
   lastSnapshot = formSnapshot();
   draftDirty = false;
   updatePreview();
@@ -1785,6 +1803,7 @@ function restoreDraft(draft) {
   const post = currentPosts.find((p) => p.slug === editingSlug);
   if (post) $('postSelect').value = encodeURIComponent(post.slug);
   renderAdminStats(post);
+  updatePreviewLink(post || (editingSlug ? { slug: editingSlug } : null));
   lastSnapshot = formSnapshot();
   draftDirty = false;
   updatePreview();
@@ -1982,8 +2001,10 @@ async function init() {
       await triggerHook(cfg);
       editingSlug = post.slug;
       await refreshPosts(cfg);
-      clearDraft();
-      $('postSelect').value = encodeURIComponent(post.slug);
+      try { localStorage.removeItem(draftKey); } catch (e) {}
+      const saved = currentPosts.find((p) => p.slug === post.slug) || post;
+      fillForm(saved);
+      $('postSelect').value = encodeURIComponent(saved.slug);
       $('adminHint').textContent = '发布成功，数据已提交；稍等几秒后刷新首页即可看到。';
     } catch (err) {
       $('adminHint').textContent = friendlyFetchError(err);
