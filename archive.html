@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>归档 - 跨年那天制作了一个网站</title>
+  <meta name="description" content="按时间归档博客文章。" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://1gmo-g.github.io/archive.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="归档 - 跨年那天制作了一个网站" />
+  <meta property="og:description" content="按月份查看本站历史文章。" />
+  <meta property="og:url" content="https://1gmo-g.github.io/archive.html" />
+  <style>
+/* ============ 基础与变量 ============ */
+@view-transition { navigation: auto; }
+
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #e9eeec; }
+@property --card { syntax: '<color>'; inherits: true; initial-value: #f7faf8; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #20302f; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #6d807c; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #2f6f74; }
+@property --accent-dark { syntax: '<color>'; inherits: true; initial-value: #1f4d52; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: #dce8e5; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #c2d2cf; }
+
+:root {
+  /* 人信：黑青与白，青墨基调 */
+  --bg: #e9eeec;
+  --card: #f7faf8;
+  --text: #20302f;
+  --muted: #6d807c;
+  --accent: #2f6f74;
+  --accent-dark: #1f4d52;
+  --accent-soft: #dce8e5;
+  --border: #c2d2cf;
+  --seal: #2f6f74;
+  --shadow: 0 2px 14px rgba(40, 60, 58, 0.10);
+  --radius: 12px;
+}
+
+/* 暗信：玄墨与猩红，文章页整页 */
+body.theme-dark {
+  --bg: #171313;
+  --card: #231b1b;
+  --text: #f1e7e3;
+  --muted: #b79791;
+  --accent: #c23b30;
+  --accent-dark: #e05a4a;
+  --accent-soft: #3a2322;
+  --border: #4a2f2c;
+  --seal: #c23b30;
+  --shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(194, 59, 48, 0.10), transparent 34%),
+    radial-gradient(circle at 88% 72%, rgba(194, 59, 48, 0.07), transparent 30%);
+}
+
+/* 光信：白金为主，缀湛蓝，评论区 */
+.theme-light {
+  --bg: #f3edda;
+  --card: #fffdf6;
+  --text: #2b291f;
+  --muted: #8a7d5c;
+  --accent: #b8862f;
+  --accent-dark: #8f651f;
+  --accent-soft: #eee1bd;
+  --border: #ddcf9c;
+  --seal: #b8862f;
+  --shadow: 0 2px 14px rgba(140, 110, 50, 0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun",
+    "Microsoft YaHei", serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(47, 111, 116, 0.07), transparent 34%),
+    radial-gradient(circle at 88% 72%, rgba(47, 111, 116, 0.06), transparent 30%),
+    radial-gradient(circle at 70% 12%, rgba(63, 110, 168, 0.05), transparent 26%);
+  background-attachment: fixed;
+  color: var(--text);
+  line-height: 1.75;
+  overflow-x: hidden;
+  transition:
+    --bg 0.65s ease, --card 0.65s ease, --text 0.65s ease, --muted 0.65s ease,
+    --accent 0.65s ease, --accent-dark 0.65s ease, --accent-soft 0.65s ease, --border 0.65s ease,
+    background-color 0.65s ease, color 0.65s ease, border-color 0.65s ease;
+  animation: themeFade 0.7s ease both;
+}
+
+@keyframes themeFade {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}
+
+a { color: var(--accent); text-decoration: none; transition: color 0.35s ease; }
+a:hover { color: var(--accent-dark); }
+
+.site-header,
+.post-main,
+.widget,
+.comments,
+.post-card,
+.tag-cloud a,
+.toc-link,
+.comment-form input,
+.comment-form textarea,
+.submit-btn,
+.like-btn,
+.site-footer,
+.tag,
+.post-content .tip,
+.info-list,
+.download-box,
+.dl-lock,
+.avatar,
+.empty-tip,
+.category-card,
+.pagination a,
+.pagination span {
+  transition:
+    background-color 0.6s ease, color 0.6s ease,
+    border-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+.container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+/* ============ 顶部导航 ============ */
+.site-header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+
+.brand-avatar {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a443b, #211e19 72%);
+  color: #f5efe2;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(40, 35, 25, 0.25);
+}
+
+.brand-logo {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.brand-slogan { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.site-nav { display: flex; gap: 22px; }
+
+.site-nav a {
+  color: var(--text);
+  font-size: 15px;
+  padding: 6px 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a.active,
+.site-nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.nav-toggle {
+  display: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 20px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+/* ============ 主体布局 ============ */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 28px;
+  padding-top: 28px;
+  padding-bottom: 40px;
+}
+
+.post-main,
+.widget {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.post-main { padding: 34px 36px; }
+
+/* ============ 面包屑 ============ */
+.breadcrumb {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.breadcrumb .sep { margin: 0 8px; }
+
+/* ============ 文章头 ============ */
+.post-title {
+  font-size: 28px;
+  line-height: 1.4;
+  margin-bottom: 16px;
+  word-break: break-word;
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.post-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.tag {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+/* ============ 正文 ============ */
+.post-content h2 {
+  font-size: 20px;
+  margin: 30px 0 14px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.post-content p { margin-bottom: 14px; }
+
+.post-content .tip {
+  background: var(--accent-soft);
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--accent-dark);
+}
+
+.info-list {
+  list-style: none;
+  margin: 0 0 16px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.info-list li { padding: 6px 0; font-size: 15px; }
+
+/* ============ 画廊 ============ */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.gallery-item {
+  cursor: pointer;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #fbf7ec;
+}
+
+.ph {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+}
+
+.ph-1 { background: linear-gradient(135deg, #5b554b, #2c2924); }
+.ph-2 { background: linear-gradient(135deg, #cfc7b4, #9d937e); }
+.ph-3 { background: linear-gradient(135deg, #6b7280, #3c4250); }
+.ph-4 { background: linear-gradient(135deg, #b98a7f, #8a5148); }
+.ph-5 { background: linear-gradient(135deg, #c9c2b0, #8f8773); }
+.ph-6 { background: linear-gradient(135deg, #c9bd96, #96895f); }
+
+.gallery-item figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 10px;
+  text-align: center;
+}
+
+/* ============ OST 列表 ============ */
+.ost-list { margin: 0 0 16px 22px; }
+.ost-list li { padding: 5px 0; }
+
+/* ============ 下载区 ============ */
+.download-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 16px 0;
+}
+
+.dl-buttons { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+
+.dl-btn {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.dl-btn.dl-primary { background: var(--accent); color: #fff; }
+.dl-btn.dl-primary:hover { background: var(--accent-dark); color: #fff; }
+
+.dl-note { font-size: 13px; color: var(--muted); }
+
+.dl-lock {
+  background: var(--accent-soft);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.post-modified { font-size: 13px; color: var(--muted); margin-top: 20px; }
+
+/* ============ 文章底部 ============ */
+.post-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.like-btn {
+  background: var(--accent-soft);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 15px;
+  cursor: pointer;
+  color: var(--accent-dark);
+}
+.like-btn.liked { background: var(--accent); color: #fff; }
+
+.post-nav { display: flex; gap: 18px; font-size: 14px; }
+
+/* ============ 评论区 ============ */
+.comments { margin-top: 34px; }
+
+.comments.theme-light {
+  background: var(--card);
+  background: linear-gradient(155deg, var(--card) 0%, color-mix(in srgb, var(--card) 86%, var(--accent-soft)) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 22px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.comments.theme-light .comments-title,
+.comments.theme-light h4,
+.comments.theme-light strong,
+.comments.theme-light p {
+  color: var(--text);
+}
+
+.comments.theme-light .comment-time,
+.comments.theme-light .form-hint {
+  color: var(--muted);
+}
+
+.comments.theme-light input::placeholder,
+.comments.theme-light textarea::placeholder {
+  color: var(--muted);
+}
+
+/* 文章页（暗信深色）里的评论区：保留光信暖金点缀，整体压成深棕暖调，避免奶油白卡片突兀跳出 */
+body.theme-dark .comments.theme-light {
+  --card: #2b2120;
+  --text: #f1e7e3;
+  --muted: #c9a39a;
+  --accent: #b8862f;
+  --accent-dark: #d8a84a;
+  --accent-soft: #4a3425;
+  --border: #57392f;
+  background: linear-gradient(155deg, #2b2120 0%, #35251f 100%);
+}
+
+body.theme-dark .comments.theme-light .comment-form input,
+body.theme-dark .comments.theme-light .comment-form textarea {
+  background: #221a19;
+}
+
+body.theme-dark .comments.theme-light .avatar {
+  background: #4a3425;
+  color: #e8c98a;
+}
+
+.comments-title { font-size: 18px; margin-bottom: 18px; }
+
+.comment-list { list-style: none; margin-bottom: 26px; }
+
+.comment {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+.comment-head { display: flex; gap: 12px; align-items: baseline; }
+.comment-head strong { font-size: 15px; }
+.comment-time { font-size: 12px; color: var(--muted); }
+.comment-body p { font-size: 14px; margin-top: 4px; }
+
+.comment-form h4 { margin-bottom: 14px; }
+
+.form-row { display: flex; gap: 14px; margin-bottom: 14px; }
+
+.comment-form input,
+.comment-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--card);
+  color: var(--text);
+}
+
+.comment-form textarea { resize: vertical; margin-bottom: 14px; }
+
+.comment-form input:focus,
+.comment-form textarea:focus { outline: none; border-color: var(--accent); }
+
+.submit-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 26px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.submit-btn:hover { background: var(--accent-dark); }
+
+.form-hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+/* ============ 侧边栏 ============ */
+.sidebar { display: flex; flex-direction: column; gap: 24px; }
+
+.widget { padding: 22px 22px; }
+
+.widget-title {
+  font-size: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-list { list-style: none; }
+.stat-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.stat-num { color: var(--text); font-weight: 600; }
+
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
+.tag-cloud a {
+  font-size: 13px;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.toc { display: flex; flex-direction: column; }
+.toc-link {
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  border-left: 2px solid transparent;
+}
+.toc-link.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+/* ============ 页脚 ============ */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ============ 图片放大遮罩 ============ */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.lightbox.open { display: flex; }
+
+.lightbox-box { position: relative; max-width: 80%; }
+.lightbox-ph {
+  width: min(720px, 80vw);
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5b554b, #2c2924);
+}
+.lightbox-caption { color: #fff; text-align: center; margin-top: 12px; }
+.lightbox-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* ============ 响应式 ============ */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .post-main { padding: 24px 20px; }
+  .gallery { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fbf7ec;
+    flex-direction: column;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+  }
+  .site-nav.open { display: flex; }
+  .site-nav a { padding: 12px 0; }
+  .nav-toggle { display: block; }
+  .post-title { font-size: 22px; }
+  .form-row { flex-direction: column; }
+}
+
+/* ============ 首页横幅 ============ */
+.hero {
+  background:
+    radial-gradient(circle at 82% 30%, rgba(47, 111, 116, 0.12), transparent 36%),
+    radial-gradient(circle at 18% 80%, rgba(47, 111, 116, 0.08), transparent 32%),
+    linear-gradient(135deg, #dde9e7, #cfdfdc 55%, #e9eeec);
+  border-bottom: 1px solid var(--border);
+  padding: 46px 0;
+}
+.hero-title { font-size: 32px; margin-bottom: 10px; }
+.hero-sub { color: var(--muted); font-size: 15px; margin-bottom: 18px; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 26px; font-size: 14px; color: var(--muted); }
+.hero-stats strong { color: var(--text); font-size: 18px; }
+
+/* ============ 首页文章列表 ============ */
+.post-list { display: flex; flex-direction: column; gap: 22px; }
+
+.empty-tip {
+  background: var(--accent-soft);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 34px 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.hot-list li.empty-tip { counter-increment: none; }
+.hot-list li.empty-tip::before { content: none; }
+
+.post-card {
+  display: flex;
+  gap: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.post-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(60, 50, 35, 0.16); }
+
+.post-card-cover {
+  flex: none;
+  width: 220px;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 15px;
+}
+.cover-1 { background: linear-gradient(135deg, #5b554b, #2c2924); }
+.cover-2 { background: linear-gradient(135deg, #cfc7b4, #9d937e); }
+.cover-3 { background: linear-gradient(135deg, #6b7280, #3c4250); }
+.cover-4 { background: linear-gradient(135deg, #b98a7f, #8a5148); }
+.cover-5 { background: linear-gradient(135deg, #c9c2b0, #8f8773); }
+.cover-6 { background: linear-gradient(135deg, #c9bd96, #96895f); }
+
+.post-card-body { flex: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.post-card-title { font-size: 19px; line-height: 1.45; }
+.post-card-title a { color: var(--text); }
+.post-card-title a:hover { color: var(--accent); }
+.post-card .excerpt {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.post-card .body-preview {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+.card-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.card-tags .tag { font-size: 12px; padding: 3px 10px; }
+
+.badge-top {
+  display: inline-block;
+  background: var(--seal);
+  color: #fbf3ea;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-right: 6px;
+}
+
+/* ============ 分页 ============ */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0;
+}
+.pagination a,
+.pagination span.current {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+}
+.pagination span.current { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pagination a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ============ 首页搜索 ============ */
+.search-box {
+  margin-bottom: 22px;
+}
+.search-box input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.search-box input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ============ 文章归档 ============ */
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.archive-group {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+}
+.archive-month {
+  font-size: 18px;
+  margin-bottom: 14px;
+  color: var(--accent-dark);
+}
+.archive-group ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.archive-item {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: baseline;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 12px;
+}
+.archive-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.archive-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+.archive-item a {
+  color: var(--text);
+  font-weight: 600;
+}
+.archive-item a:hover { color: var(--accent); }
+.archive-excerpt {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ============ 分类页 ============ */
+.page-head { margin-bottom: 22px; }
+.page-title { font-size: 26px; margin-bottom: 8px; }
+.page-desc { color: var(--muted); font-size: 14px; }
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+.category-card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--text);
+}
+.category-card:hover { border-color: var(--accent); background: var(--card); }
+.category-icon { font-size: 28px; flex: none; }
+.category-card h3 { font-size: 17px; margin-bottom: 6px; }
+.category-card p { font-size: 13px; color: var(--muted); }
+
+/* ============ 标签大云 ============ */
+.tag-cloud-lg { gap: 12px; }
+.tag-cloud-lg a {
+  font-size: 15px;
+  padding: 8px 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+}
+.tag-cloud-lg em { font-style: normal; color: var(--muted); font-size: 13px; margin-left: 4px; }
+
+/* ============ 热门文章 ============ */
+.hot-list { list-style: none; counter-reset: hot; }
+.hot-list li {
+  counter-increment: hot;
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 14px;
+}
+.hot-list li::before {
+  content: counter(hot);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hot-list a { color: var(--text); }
+.hot-list a:hover { color: var(--accent); }
+
+/* ============ 关于页 ============ */
+.about-card { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 24px; }
+.about-avatar {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a443b, #211e19 72%);
+  color: #f5efe2;
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(40, 35, 25, 0.25);
+}
+.about-card h2 { font-size: 20px; margin-bottom: 8px; }
+.about-body h2 { font-size: 18px; margin: 22px 0 12px; }
+.about-body p { margin-bottom: 14px; }
+
+/* ============ 窄屏适配 ============ */
+@media (max-width: 900px) {
+  .category-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .post-card { flex-direction: column; }
+  .post-card-cover { width: 100%; aspect-ratio: 16 / 8; }
+  .hero-title { font-size: 26px; }
+  .archive-item { grid-template-columns: 1fr; gap: 4px; }
+  .archive-excerpt { grid-column: 1; }
+}
+
+/* ============ 互动雨幕 ============ */
+#rainCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+body > *:not(#rainCanvas) {
+  position: relative;
+  z-index: 10;
+}
+.lightbox { z-index: 10000; }
+
+/* ============ 发布后台：跟随光信白金配色，背景与卡片同色过渡 ============ */
+body.admin-page {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(184, 134, 47, 0.14), transparent 34%),
+    radial-gradient(circle at 88% 72%, rgba(184, 134, 47, 0.10), transparent 30%),
+    radial-gradient(circle at 70% 12%, rgba(96, 124, 168, 0.06), transparent 26%);
+}
+
+body.admin-page .post-main {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+body.admin-page .comments,
+body.admin-page .widget {
+  background: linear-gradient(155deg, var(--card) 0%, color-mix(in srgb, var(--card) 88%, var(--accent-soft)) 100%);
+}
+
+body.admin-page .info-list {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--card));
+}
+
+body.admin-page .submit-btn {
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+body.admin-page #deleteBtn {
+  background: #7a2f2b;
+  box-shadow: 0 2px 10px rgba(122, 47, 43, 0.28);
+}
+
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-avatar" aria-hidden="true">跨</div>
+        <div class="brand-text">
+          <a href="index.html" class="brand-logo">跨年那天制作了一个网站</a>
+          <p class="brand-slogan">一个记录日常与分享的个人博客</p>
+        </div>
+      </div>
+      <nav class="site-nav" id="siteNav">
+        <a href="index.html">首页</a>
+        <a href="category.html">分类</a>
+        <a href="tags.html">标签</a>
+        <a href="archive.html" class="active">归档</a>
+        <a href="about.html">关于</a>
+      </nav>
+      <button class="nav-toggle" id="navToggle" aria-label="打开菜单">☰</button>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <div class="post-main">
+      <header class="page-head">
+        <h1 class="page-title">文章归档</h1>
+        <p class="page-desc">按发布时间回看本站写过的内容。</p>
+      </header>
+
+      <div class="archive-list" id="archiveList">
+        <p class="empty-tip">还没有文章，发布后会按月份显示在这里。</p>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <section class="widget">
+        <h3 class="widget-title">博客信息</h3>
+        <ul class="stat-list">
+          <li><span class="stat-num" data-role="post-count">0</span><span>文章数目</span></li>
+          <li><span class="stat-num" data-role="comment-count">0</span><span>评论数目</span></li>
+          <li><span class="stat-num" data-role="site-age">0 天</span><span>运行天数</span></li>
+          <li><span class="stat-num" data-role="last-activity">暂无</span><span>最后活动</span></li>
+        </ul>
+      </section>
+      <section class="widget">
+        <h3 class="widget-title">文章标签</h3>
+        <div class="tag-cloud">
+          <span class="empty-tip" style="padding:14px 16px;">暂无标签</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2027 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录</p>
+    </div>
+  </footer>
+
+  <script>
+// ===== 通用：移动端导航折叠 =====
+const navToggle = document.getElementById('navToggle');
+const siteNav = document.getElementById('siteNav');
+if (navToggle && siteNav) {
+  navToggle.addEventListener('click', () => siteNav.classList.toggle('open'));
+}
+
+// ===== 运行天数：按建站日期自动计算，每过一天自动 +1 =====
+const SITE_START = new Date(2027, 0, 1); // 建站日期（年, 月从0开始, 日）
+(function () {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const start = new Date(SITE_START.getFullYear(), SITE_START.getMonth(), SITE_START.getDate()).getTime();
+  const days = Math.max(0, Math.floor((today - start) / 86400000));
+  document.querySelectorAll('[data-role="site-age"]').forEach((el) => {
+    el.textContent = `${days} 天`;
+  });
+})();
+
+// ===== 通用：HTML 转义 =====
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = String(str);
+  return div.innerHTML;
+}
+
+// ===== 详情页：文章目录滚动高亮 =====
+const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+const sections = tocLinks
+  .map((link) => document.querySelector(link.getAttribute('href')))
+  .filter(Boolean);
+
+function highlightToc() {
+  if (!sections.length) return;
+  const scrollY = window.scrollY + 120;
+  let current = sections[0];
+  sections.forEach((sec) => {
+    if (sec.offsetTop <= scrollY) current = sec;
+  });
+  tocLinks.forEach((link) => {
+    link.classList.toggle('active', link.getAttribute('href') === '#' + current.id);
+  });
+}
+window.addEventListener('scroll', highlightToc);
+highlightToc();
+
+// ===== 详情页：点赞（单次有效，本地计数） =====
+const likeBtn = document.getElementById('likeBtn');
+const likeCount = document.getElementById('likeCount');
+let liked = false;
+if (likeBtn && likeCount) {
+  likeBtn.addEventListener('click', () => {
+    if (liked) return;
+    liked = true;
+    likeCount.textContent = parseInt(likeCount.textContent, 10) + 1;
+    likeBtn.classList.add('liked');
+  });
+}
+
+// ===== 评论 / 留言表单：前端校验并追加到列表（列表可空） =====
+const commentForm = document.getElementById('commentForm');
+const commentList = document.getElementById('commentList');
+const formHint = document.getElementById('formHint');
+
+if (commentForm) {
+  commentForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('cName').value.trim();
+    const content = document.getElementById('cContent').value.trim();
+
+    if (!name || !content) {
+      if (formHint) formHint.textContent = '昵称和内容不能为空。';
+      return;
+    }
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+    if (commentList) {
+      const li = document.createElement('li');
+      li.className = 'comment';
+      li.innerHTML = `
+        <div class="avatar">${escapeHtml(name.charAt(0).toUpperCase())}</div>
+        <div class="comment-body">
+          <div class="comment-head"><strong>${escapeHtml(name)}</strong><span class="comment-time">${time}</span></div>
+          <p>${escapeHtml(content)}</p>
+        </div>`;
+      commentList.appendChild(li);
+    }
+
+    commentForm.reset();
+    if (formHint) formHint.textContent = '已提交（本地演示，刷新后不会保留；接入后端后会持久化）。';
+  });
+}
+
+// ===== 详情页：画廊点击放大 =====
+const lightbox = document.getElementById('lightbox');
+const lightboxCaption = document.getElementById('lightboxCaption');
+const lightboxClose = document.getElementById('lightboxClose');
+
+if (lightbox) {
+  document.querySelectorAll('.gallery-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      if (lightboxCaption) lightboxCaption.textContent = item.dataset.caption || '';
+      lightbox.classList.add('open');
+    });
+  });
+
+  function closeLightbox() { lightbox.classList.remove('open'); }
+  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+}
+
+// ===== 文章数据：从 GitHub 仓库 JSON 加载，手机后台发布后写入这里 =====
+const DATA_API = 'https://api.github.com/repos/1gmo-g/blog-data/contents/posts.json';
+let posts = [];
+
+function decodeBase64Unicode(base64) {
+  const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+}
+const PAGE_SIZE = 4;
+const postList = document.getElementById('postList');
+const pagination = document.getElementById('pagination');
+const searchInput = document.getElementById('postSearch');
+let searchQuery = '';
+
+function normalizeText(value) {
+  return String(value || '').toLowerCase().trim();
+}
+
+function postsMatching(query) {
+  const q = normalizeText(query);
+  if (!q) return [...posts];
+  return posts.filter((p) => {
+    const haystack = [
+      p.title,
+      p.excerpt,
+      p.body,
+      categoryOf(p),
+      ...(p.tags || []),
+    ].map(normalizeText).join(' ');
+    return haystack.includes(q);
+  });
+}
+
+function slugify(str) {
+  return String(str || '').trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9一-龥]+/g, '-')
+    .replace(/^-|-$/g, '') || 'post-' + Date.now();
+}
+
+function previewText(post) {
+  const body = String(post.body || '').trim();
+  if (!body) return post.excerpt || '';
+  return body.split(/\n+/).slice(0, 3).join(' / ');
+}
+
+function renderMarkdown(md) {
+  const esc = escapeHtml(md || '');
+  return esc.split(/\n{2,}/).map((block) => {
+    if (/^###\s+/.test(block)) return `<h3>${block.replace(/^###\s+/, '')}</h3>`;
+    if (/^##\s+/.test(block)) return `<h2>${block.replace(/^##\s+/, '')}</h2>`;
+    if (/^-\s+/.test(block)) {
+      return `<ul>${block.split('\n').map((l) => `<li>${l.replace(/^-\s+/, '')}</li>`).join('')}</ul>`;
+    }
+    return block.split('\n').map((line) => `<p>${line}</p>`).join('');
+  }).join('');
+}
+
+function updatePostCounts() {
+  const totalComments = posts.reduce((sum, p) => sum + (Number(p.comments) || 0), 0);
+  const dates = posts.map((p) => p.date).filter(Boolean).sort();
+  const lastActivity = dates.length ? dates[dates.length - 1] : '暂无';
+  const tagCount = new Set(posts.flatMap((p) => p.tags || [])).size;
+
+  document.querySelectorAll('[data-role="post-count"]').forEach((el) => {
+    el.textContent = posts.length;
+  });
+  document.querySelectorAll('[data-role="comment-count"]').forEach((el) => {
+    el.textContent = totalComments;
+  });
+  document.querySelectorAll('[data-role="last-activity"]').forEach((el) => {
+    el.textContent = lastActivity;
+  });
+  document.querySelectorAll('[data-role="tag-count"]').forEach((el) => {
+    el.textContent = tagCount;
+  });
+}
+
+function categoryOf(post) {
+  return String(post.category || '未分类').trim() || '未分类';
+}
+
+function collectCategories() {
+  const map = new Map();
+  posts.forEach((p) => {
+    const name = categoryOf(p);
+    map.set(name, (map.get(name) || 0) + 1);
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+}
+
+function collectTags() {
+  const map = new Map();
+  posts.forEach((p) => {
+    (p.tags || []).forEach((tag) => {
+      const name = String(tag).trim();
+      if (!name) return;
+      map.set(name, (map.get(name) || 0) + 1);
+    });
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+}
+
+function getHashParam(key) {
+  const hash = location.hash.replace(/^#/, '');
+  return new URLSearchParams(hash).get(key) || new URLSearchParams(location.search).get(key);
+}
+
+function postCardHtml(p) {
+  const coverHtml = p.cover
+    ? `<a class="post-card-cover ${escapeHtml(p.cover)}" href="article.html#${encodeURIComponent(p.slug)}">截图</a>`
+    : '';
+  const tagsHtml = (p.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  return `
+  <article class="post-card">
+    ${coverHtml}
+    <div class="post-card-body">
+      <h2 class="post-card-title">
+        ${p.top ? '<span class="badge-top">置顶</span>' : ''}
+        <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+      </h2>
+      <p class="excerpt">${escapeHtml(p.excerpt || '')}</p>
+      <p class="body-preview">${escapeHtml(previewText(p))}</p>
+      <div class="card-meta">
+        <span>📅 ${escapeHtml(p.date || '')}</span>
+        <span>🗂 ${escapeHtml(categoryOf(p))}</span>
+        <span>👁 ${p.views || 0} 次浏览</span>
+        <span>💬 ${p.comments || 0} 条评论</span>
+      </div>
+      <div class="card-tags">${tagsHtml}</div>
+    </div>
+  </article>`;
+}
+
+function renderPostCards(list, container) {
+  if (!container) return;
+  container.innerHTML = list.length
+    ? list.map(postCardHtml).join('')
+    : '<p class="empty-tip">这里暂时没有文章。</p>';
+}
+
+function renderSidebarTags() {
+  const tags = collectTags();
+  document.querySelectorAll('.tag-cloud:not(.tag-cloud-lg)').forEach((cloud) => {
+    cloud.innerHTML = tags.length
+      ? tags.map(([tag, count]) => `<a href="tags.html#tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}<em> ${count}</em></a>`).join('')
+      : '<span class="empty-tip" style="padding:14px 16px;">暂无标签</span>';
+  });
+}
+
+function renderCategoryPage() {
+  const grid = document.querySelector('.category-grid');
+  if (!grid) return;
+  const current = getHashParam('cat');
+  const categories = collectCategories();
+
+  if (current) {
+    const list = posts.filter((p) => categoryOf(p) === current);
+    grid.innerHTML = '<div class="post-list" style="grid-column:1/-1;"></div>';
+    renderPostCards(list, grid.querySelector('.post-list'));
+    const title = document.querySelector('.page-title');
+    const desc = document.querySelector('.page-desc');
+    if (title) title.textContent = `分类：${current}`;
+    if (desc) desc.textContent = `查看分类「${current}」下的全部文章。`;
+    return;
+  }
+
+  grid.innerHTML = categories.length
+    ? categories.map(([name, count]) => `
+      <a class="category-card" href="category.html#cat=${encodeURIComponent(name)}">
+        <div class="category-icon">🗂</div>
+        <div>
+          <h3>${escapeHtml(name)}</h3>
+          <p>${count} 篇文章</p>
+        </div>
+      </a>`).join('')
+    : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有分类，发布文章后会自动归类到这里。</p>';
+}
+
+function renderTagsPage() {
+  const cloud = document.querySelector('.tag-cloud-lg');
+  if (!cloud) return;
+  const current = getHashParam('tag');
+  const tags = collectTags();
+
+  if (current) {
+    const list = posts.filter((p) => (p.tags || []).includes(current));
+    cloud.classList.remove('tag-cloud-lg');
+    cloud.innerHTML = '<div class="post-list"></div>';
+    renderPostCards(list, cloud.querySelector('.post-list'));
+    const title = document.querySelector('.page-title');
+    const desc = document.querySelector('.page-desc');
+    if (title) title.textContent = `标签：${current}`;
+    if (desc) desc.textContent = `查看标签「${current}」下的全部文章。`;
+    return;
+  }
+
+  cloud.classList.add('tag-cloud-lg');
+  cloud.innerHTML = tags.length
+    ? tags.map(([tag, count]) => `<a href="tags.html#tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}<em> ${count}</em></a>`).join('')
+    : '<p class="empty-tip" style="grid-column: 1 / -1; width: 100%;">还没有标签，发布文章并打上标签后会显示在这里。</p>';
+}
+
+function renderPosts(page) {
+  if (!postList) return;
+  const list = postsMatching(searchQuery);
+  const totalPages = Math.ceil(list.length / PAGE_SIZE);
+  const safePage = Math.min(Math.max(1, page), Math.max(1, totalPages));
+  const start = (safePage - 1) * PAGE_SIZE;
+  const slice = list.slice(start, start + PAGE_SIZE);
+  renderPostCards(slice, postList);
+
+  if (pagination) {
+    let html = '';
+    for (let i = 1; i <= totalPages; i++) {
+      html += i === page
+        ? `<span class="current">${i}</span>`
+        : `<a href="javascript:void(0)" data-page="${i}">${i}</a>`;
+    }
+    pagination.innerHTML = html;
+    pagination.querySelectorAll('a[data-page]').forEach((a) => {
+      a.addEventListener('click', () => renderPosts(Number(a.dataset.page)));
+    });
+  }
+}
+
+function renderHot() {
+  const hotList = document.getElementById('hotList');
+  if (!hotList) return;
+  const hot = [...posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+  hotList.innerHTML = hot.length
+    ? hot.map((p) => `<li><a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')
+    : '<li class="empty-tip">暂无热门文章</li>';
+}
+
+function renderArchive() {
+  const archive = document.getElementById('archiveList');
+  if (!archive) return;
+
+  const sorted = [...posts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  if (!sorted.length) {
+    archive.innerHTML = '<p class="empty-tip">还没有文章，发布后会按月份显示在这里。</p>';
+    return;
+  }
+
+  const groups = new Map();
+  sorted.forEach((p) => {
+    const rawDate = String(p.date || '').slice(0, 10);
+    const monthKey = rawDate.slice(0, 7) || '未标注日期';
+    if (!groups.has(monthKey)) groups.set(monthKey, []);
+    groups.get(monthKey).push(p);
+  });
+
+  archive.innerHTML = [...groups.entries()].map(([month, items]) => {
+    const label = month.includes('未标注') ? month : month.replace(/^(\d{4})-(\d{2})$/, '$1年$2月');
+    const list = items.map((p) => `
+      <li class="archive-item">
+        <span class="archive-date">${escapeHtml(p.date || '暂无日期')}</span>
+        <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+        <span class="archive-excerpt">${escapeHtml(p.excerpt || previewText(p))}</span>
+      </li>`).join('');
+    return `<section class="archive-group">
+      <h2 class="archive-month">${escapeHtml(label)}</h2>
+      <ul>${list}</ul>
+    </section>`;
+  }).join('');
+}
+
+function renderDetail() {
+  if (!document.querySelector('.post-title')) return;
+  const slug = decodeURIComponent(location.hash.replace(/^#/, '') || '');
+  const post = posts.find((p) => p.slug === slug);
+
+  const title = document.querySelector('.post-title');
+  const date = document.querySelector('.meta-date');
+  const views = document.querySelector('.meta-views');
+  const comments = document.querySelector('.meta-comments');
+  const words = document.querySelector('.meta-words');
+  const tags = document.querySelector('.post-tags');
+  const content = document.querySelector('.post-content');
+  const nav = document.querySelector('.post-nav');
+  const commentTitle = document.querySelector('.comments-title');
+
+  if (!post) {
+    if (title) title.textContent = '文章不存在或已删除';
+    if (document.title) document.title = '文章不存在 - 跨年那天制作了一个网站';
+    if (date) date.textContent = '暂无';
+    if (views) views.textContent = '0 次浏览';
+    if (comments) comments.textContent = '0 条评论';
+    if (words) words.textContent = '0 字';
+    if (tags) tags.innerHTML = '';
+    if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
+    if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
+    if (commentTitle) commentTitle.textContent = '0 条评论';
+    return;
+  }
+
+  if (title) title.textContent = post.title;
+  if (document.title) document.title = `${post.title} - 跨年那天制作了一个网站`;
+  if (date) date.textContent = post.date || '暂无';
+  if (views) views.textContent = `${post.views || 0} 次浏览`;
+  if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
+  if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
+  if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  if (content) content.innerHTML = renderMarkdown(post.body);
+
+  const idx = posts.findIndex((p) => p.slug === slug);
+  const prev = posts[idx - 1];
+  const next = posts[idx + 1];
+  if (nav) {
+    nav.innerHTML = `
+      <span class="prev-post">← 上一篇：${prev ? `<a href="article.html#${encodeURIComponent(prev.slug)}">${escapeHtml(prev.title)}</a>` : '暂无'}</span>
+      <span class="next-post">下一篇：${next ? `<a href="article.html#${encodeURIComponent(next.slug)}">${escapeHtml(next.title)}</a>` : '暂无'} →</span>`;
+  }
+}
+
+async function loadPosts() {
+  let loaded = false;
+  for (let attempt = 0; attempt < 2 && !loaded; attempt++) {
+    try {
+      const res = await fetch(`${DATA_API}?ts=${Date.now()}`);
+      if (res.ok) {
+        const data = await res.json();
+        posts = JSON.parse(decodeBase64Unicode(data.content));
+        loaded = true;
+      } else if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+    } catch (e) {
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 800));
+    }
+  }
+  if (!loaded) posts = [];
+  updatePostCounts();
+  renderPosts(1);
+  renderHot();
+  renderSidebarTags();
+  renderCategoryPage();
+  renderTagsPage();
+  renderArchive();
+  renderDetail();
+}
+
+// 先按空数据渲染一版，避免接口慢或失败时页面一直停留在默认占位内容
+updatePostCounts();
+renderPosts(1);
+renderHot();
+renderSidebarTags();
+renderCategoryPage();
+renderTagsPage();
+renderArchive();
+renderDetail();
+
+if (searchInput) {
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value.trim();
+    renderPosts(1);
+  });
+}
+
+loadPosts();
+window.addEventListener('hashchange', () => {
+  renderCategoryPage();
+  renderTagsPage();
+  renderDetail();
+});
+
+// ===== 互动竹叶：鼠标划过 / 手指触碰处会把竹叶排开 =====
+(function () {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'rainCanvas';
+  document.body.prepend(canvas);
+  const ctx = canvas.getContext('2d');
+
+  let W = 0;
+  let H = 0;
+  let leaves = [];
+  const pointers = new Map();
+  const RADIUS = 46;
+  const isDark = document.body.classList.contains('theme-dark');
+  const leafColors = isDark
+    ? ['126, 178, 128', '104, 158, 112', '150, 190, 138']
+    : ['72, 124, 82', '88, 138, 90', '104, 150, 96'];
+
+  function spawn(init) {
+    const size = 10 + Math.random() * 8;
+    return {
+      x: Math.random() * W,
+      y: init ? Math.random() * H : -20 - Math.random() * 80,
+      size,
+      width: size * 0.38,
+      speed: 1.4 + Math.random() * 1.2,
+      sway: 0.5 + Math.random() * 0.8,
+      phase: Math.random() * Math.PI * 2,
+      angle: Math.random() * Math.PI * 2,
+      spin: -0.015 + Math.random() * 0.03,
+      alpha: 0.32 + Math.random() * 0.28,
+      color: leafColors[Math.floor(Math.random() * leafColors.length)],
+    };
+  }
+
+  function resize() {
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const count = Math.min(80, Math.floor((W * H) / 24000));
+    leaves = Array.from({ length: count }, () => spawn(true));
+  }
+
+  function trackPointer(e) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  function releasePointer(e) {
+    pointers.delete(e.pointerId);
+  }
+
+  window.addEventListener('pointermove', trackPointer, { passive: true });
+  window.addEventListener('pointerdown', trackPointer, { passive: true });
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('pointerleave', releasePointer);
+
+  function drawLeaf(leaf) {
+    const l = leaf.size;
+    const w = leaf.width;
+    ctx.save();
+    ctx.translate(leaf.x, leaf.y);
+    ctx.rotate(leaf.angle);
+
+    ctx.fillStyle = `rgba(${leaf.color}, ${leaf.alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(0, -l / 2);
+    ctx.quadraticCurveTo(w, 0, 0, l / 2);
+    ctx.quadraticCurveTo(-w, 0, 0, -l / 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(${leaf.color}, ${Math.min(0.75, leaf.alpha + 0.2)})`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -l / 2 + 1);
+    ctx.lineTo(0, l / 2 - 1);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function step() {
+    ctx.clearRect(0, 0, W, H);
+
+    for (const leaf of leaves) {
+      let repelX = 0;
+      let repelY = 0;
+      pointers.forEach((p) => {
+        const dx = leaf.x - p.x;
+        const dy = leaf.y - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < RADIUS) {
+          const f = (1 - dist / RADIUS) * 2.4;
+          repelX += (dx / dist) * f;
+          repelY += (dy / dist) * f;
+        }
+      });
+
+      leaf.phase += 0.02;
+      leaf.x += Math.sin(leaf.phase) * leaf.sway * 0.3 + repelX * 2.6;
+      leaf.y += repelY * 1.2 + leaf.speed;
+      leaf.angle += leaf.spin;
+
+      if (leaf.y > H + 20 || leaf.x < -30 || leaf.x > W + 30) {
+        Object.assign(leaf, spawn(false));
+      }
+
+      drawLeaf(leaf);
+    }
+    requestAnimationFrame(step);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  step();
+})();
+
+</script>
+</body>
+</html>
