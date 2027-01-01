@@ -2437,7 +2437,6 @@ async function loadPosts() {
       }
     } catch (e) {
       loadError = true;
-      window.__blogLoadError = e && (e.stack || e.message) || String(e);
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 800));
     }
   }
@@ -2445,7 +2444,6 @@ async function loadPosts() {
     posts = [];
     loadError = true;
   }
-  window.__blogCount = posts.length;
   updatePostCounts();
   renderPosts(1);
   if (loadError && postList) {
