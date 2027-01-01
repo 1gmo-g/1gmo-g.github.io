@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>跨年那天制作了一个网站</title>
     <link>https://1gmo-g.github.io/</link>
@@ -16,6 +16,7 @@
       <description>我的名字吗？称呼我墨好了。</description>
       <category>未分类</category>
       
+
       <content:encoded><![CDATA[<p>清水润肤不润心<br/>美酒排忧不解难</p>]]></content:encoded>
     </item>
   </channel>
