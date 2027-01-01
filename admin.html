@@ -7,6 +7,7 @@
   <title>发布后台 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://api.github.com" />
   <style>
 /* ============ 基础与变量 ============ */
 @view-transition { navigation: auto; }
@@ -424,6 +425,8 @@ a:hover { color: var(--accent-dark); }
   border-top: 1px solid var(--border);
 }
 
+.post-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
 .like-btn {
   background: var(--accent-soft);
   border: none;
@@ -434,6 +437,7 @@ a:hover { color: var(--accent-dark); }
   color: var(--accent-dark);
 }
 .like-btn.liked { background: var(--accent); color: #fff; }
+.share-btn { background: transparent; border: 1px solid var(--border); }
 
 .post-nav { display: flex; gap: 18px; font-size: 14px; }
 
@@ -841,6 +845,11 @@ body.theme-dark .comments.theme-light .avatar {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+.search-status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 /* ============ 文章归档 ============ */
 .archive-list {
@@ -1133,23 +1142,23 @@ body.admin-page #deleteBtn {
         <h3 class="comments-title">发布 / 编辑文章</h3>
         <form id="adminForm" class="comment-form">
           <div class="form-row">
-            <input type="text" id="postTitle" placeholder="文章标题（必填）" required />
-            <input type="date" id="postDate" />
+            <input type="text" id="postTitle" placeholder="文章标题（必填）" aria-label="文章标题" autocomplete="off" required />
+            <input type="date" id="postDate" aria-label="发布日期" />
           </div>
           <div class="form-row">
-            <input type="text" id="postCategory" placeholder="分类（选填，例如：日常, 学习）" />
-            <input type="text" id="postTags" placeholder="标签，用逗号隔开，例如：日常, 记录" />
+            <input type="text" id="postCategory" placeholder="分类（选填，例如：日常, 学习）" aria-label="文章分类" autocomplete="off" />
+            <input type="text" id="postTags" placeholder="标签，用逗号隔开，例如：日常, 记录" aria-label="文章标签" autocomplete="off" />
           </div>
           <div class="form-row">
-            <input type="text" id="postCover" placeholder="封面图链接（可选）" />
+            <input type="text" id="postCover" placeholder="封面图链接（可选）" aria-label="封面图链接" autocomplete="off" />
           </div>
-          <textarea id="postExcerpt" rows="2" placeholder="一句话摘要（选填）"></textarea>
-          <textarea id="postBody" rows="10" placeholder="正文，支持换行；小标题用 ## ，列表用 - 开头" required></textarea>
+          <textarea id="postExcerpt" rows="2" placeholder="一句话摘要（选填）" aria-label="一句话摘要" autocomplete="off"></textarea>
+          <textarea id="postBody" rows="10" placeholder="正文，支持换行；小标题用 ## ，列表用 - 开头" aria-label="文章正文" required></textarea>
           <div class="form-row" style="align-items:center;">
             <label style="display:flex;gap:8px;align-items:center;font-size:14px;">
-              <input type="checkbox" id="postTop" /> 置顶
+              <input type="checkbox" id="postTop" aria-label="置顶文章" /> 置顶
             </label>
-            <select id="postSelect" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+            <select id="postSelect" aria-label="选择要编辑的文章" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
               <option value="">新建文章</option>
             </select>
           </div>
@@ -1165,15 +1174,15 @@ body.admin-page #deleteBtn {
           <summary style="cursor:pointer;font-size:14px;">查看 / 修改 GitHub 与部署钩子</summary>
           <div class="comment-form" style="margin-top:14px;">
             <div class="form-row">
-              <input type="text" id="cfgOwner" placeholder="GitHub 用户名" />
-              <input type="text" id="cfgRepo" placeholder="仓库名" />
+              <input type="text" id="cfgOwner" placeholder="GitHub 用户名" aria-label="GitHub 用户名" autocomplete="off" />
+              <input type="text" id="cfgRepo" placeholder="仓库名" aria-label="数据仓库名" autocomplete="off" />
             </div>
             <div class="form-row">
-              <input type="text" id="cfgBranch" placeholder="分支" />
-              <input type="text" id="cfgPath" placeholder="数据文件路径" />
+              <input type="text" id="cfgBranch" placeholder="分支" aria-label="数据分支" autocomplete="off" />
+              <input type="text" id="cfgPath" placeholder="数据文件路径" aria-label="数据文件路径" autocomplete="off" />
             </div>
-            <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
-            <textarea id="cfgHook" rows="2" placeholder="部署钩子地址（选填；GitHub Pages 一般不需要，仅旧 Netlify 备用站使用）"></textarea>
+            <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）" aria-label="GitHub 个人访问令牌" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
+            <textarea id="cfgHook" rows="2" placeholder="部署钩子地址（选填；GitHub Pages 一般不需要，仅旧 Netlify 备用站使用）" aria-label="部署钩子地址" autocomplete="off"></textarea>
             <button type="button" class="submit-btn" id="saveCfg">保存设置</button>
           </div>
         </details>
@@ -1351,13 +1360,19 @@ function readForm() {
   if (cover && !/^https?:\/\//.test(cover)) {
     throw new Error('封面图链接必须以 http:// 或 https:// 开头；不需要封面可以留空。');
   }
-  const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+  const dateInput = $('postDate').value;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateInput) ? dateInput : today();
+  const tags = [...new Set(
+    $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean)
+  )];
+  const excerptInput = $('postExcerpt').value.trim();
+  const excerpt = excerptInput || body.split(/\n/).map((line) => line.trim()).find(Boolean) || title;
   return {
     slug,
     title,
-    date: $('postDate').value || today(),
+    date,
     category: $('postCategory').value.trim() || '未分类',
-    excerpt: $('postExcerpt').value.trim(),
+    excerpt: excerpt.length > 100 ? excerpt.slice(0, 100) + '…' : excerpt,
     tags,
     cover,
     body,
