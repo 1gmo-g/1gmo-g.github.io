@@ -1347,6 +1347,7 @@ body.admin-page #deleteBtn {
               <span class="draft-tip">草稿自动保存在当前浏览器</span>
             </div>
             <img id="previewCover" alt="封面预览" hidden />
+            <p id="coverStatus" class="form-hint" hidden></p>
             <div class="admin-preview-body post-content" id="previewBody">
               <p class="empty-tip">正文预览会显示在这里。</p>
             </div>
@@ -1425,6 +1426,7 @@ const cfgKey = 'blog-admin-cfg';
 const draftKey = 'blog-admin-draft';
 let currentPosts = [];
 let editingSlug = '';
+let draftDirty = false;
 
 const defaults = {
   owner: '1gmo-g',
@@ -1785,6 +1787,7 @@ function saveDraft() {
   };
   const hasContent = [draft.title, draft.category, draft.tags, draft.cover, draft.excerpt, draft.body]
     .some((v) => String(v).trim());
+  draftDirty = hasContent || !!editingSlug;
   try {
     if (!hasContent && !editingSlug) localStorage.removeItem(draftKey);
     else localStorage.setItem(draftKey, JSON.stringify(draft));
@@ -1794,6 +1797,7 @@ function saveDraft() {
 
 function clearDraft() {
   editingSlug = '';
+  draftDirty = false;
   try { localStorage.removeItem(draftKey); } catch (e) {}
   fillForm(null);
 }
@@ -1808,13 +1812,20 @@ function updatePreview() {
 
   const cover = $('postCover').value.trim();
   const coverImg = $('previewCover');
+  const coverStatus = $('coverStatus');
   if (cover && /^https?:\/\//.test(cover)) {
     coverImg.hidden = false;
     coverImg.src = cover;
-    coverImg.onerror = () => { coverImg.hidden = true; };
+    coverImg.onerror = () => {
+      coverImg.hidden = true;
+      coverStatus.hidden = false;
+      coverStatus.textContent = '封面图无法加载，请检查链接是否有效；不需要封面可以清空。';
+    };
+    coverStatus.hidden = true;
   } else {
     coverImg.hidden = true;
     coverImg.removeAttribute('src');
+    coverStatus.hidden = true;
   }
 }
 
@@ -1874,6 +1885,13 @@ function exportPosts() {
   URL.revokeObjectURL(url);
   $('adminHint').textContent = '已导出当前文章数据 JSON。';
 }
+
+window.addEventListener('beforeunload', (e) => {
+  if (draftDirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 
 async function init() {
   const { cfg, incoming } = loadCfg();
