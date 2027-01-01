@@ -1417,7 +1417,16 @@ if (lightbox) {
 
 // ===== 文章数据：从 GitHub 仓库 JSON 加载，手机后台发布后写入这里 =====
 const DATA_API = 'https://api.github.com/repos/1gmo-g/blog-data/contents/posts.json';
+const SITE_URL = 'https://1gmo-g.github.io/';
 let posts = [];
+
+function articleUrl(slug) {
+  return `article.html?slug=${encodeURIComponent(slug)}`;
+}
+
+function absoluteArticleUrl(slug) {
+  return `${SITE_URL}article.html?slug=${encodeURIComponent(slug)}`;
+}
 
 function decodeBase64Unicode(base64) {
   const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
@@ -1627,7 +1636,7 @@ function postCardHtml(p) {
   const cover = String(p.cover || '').trim();
   let coverHtml = '';
   if (cover) {
-    const articleLink = `article.html#${encodeURIComponent(p.slug)}`;
+    const articleLink = articleUrl(p.slug);
     coverHtml = cover.startsWith('http')
       ? `<a class="post-card-cover-image" href="${articleLink}"><img src="${safeUrl(cover)} alt="${escapeHtml(p.title)}" loading="lazy" /></a>`
       : `<a class="post-card-cover ${escapeHtml(cover)}" href="${articleLink}">截图</a>`;
@@ -1639,7 +1648,7 @@ function postCardHtml(p) {
     <div class="post-card-body">
       <h2 class="post-card-title">
         ${p.top ? '<span class="badge-top">置顶</span>' : ''}
-        <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+        <a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a>
       </h2>
       <p class="excerpt">${escapeHtml(p.excerpt || '')}</p>
       <p class="body-preview">${escapeHtml(previewText(p))}</p>
@@ -1752,7 +1761,7 @@ function renderHot() {
   if (!hotList) return;
   const hot = [...posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
   hotList.innerHTML = hot.length
-    ? hot.map((p) => `<li><a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')
+    ? hot.map((p) => `<li><a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')
     : '<li class="empty-tip">暂无热门文章</li>';
 }
 
@@ -1787,7 +1796,7 @@ function renderRelated(post) {
 
   box.hidden = false;
   list.innerHTML = related.map((p) => `
-    <a class="related-card" href="article.html#${encodeURIComponent(p.slug)}">
+    <a class="related-card" href="${articleUrl(p.slug)}">
       <span class="related-card-title">${escapeHtml(p.title)}</span>
       <span class="related-card-meta">📅 ${escapeHtml(p.date || '暂无日期')} · 🗂 ${escapeHtml(categoryOf(p))}</span>
     </a>`).join('');
@@ -1853,7 +1862,7 @@ function renderArchive() {
     const list = items.map((p) => `
       <li class="archive-item">
         <span class="archive-date">${escapeHtml(p.date || '暂无日期')}</span>
-        <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+        <a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a>
         <span class="archive-excerpt">${escapeHtml(p.excerpt || previewText(p))}</span>
       </li>`).join('');
     return `<section class="archive-group">
@@ -1865,8 +1874,9 @@ function renderArchive() {
 
 function renderDetail() {
   if (!document.querySelector('.post-title')) return;
+  const querySlug = new URLSearchParams(location.search).get('slug') || '';
   const rawHash = location.hash.replace(/^#/, '') || '';
-  const slug = decodeURIComponent(rawHash.split('?')[0] || '');
+  const slug = decodeURIComponent(querySlug || rawHash.split('?')[0] || '');
   const post = posts.find((p) => p.slug === slug);
 
   const title = document.querySelector('.post-title');
@@ -1899,7 +1909,7 @@ function renderDetail() {
     return;
   }
 
-  const pageUrl = `https://1gmo-g.github.io/article.html#${encodeURIComponent(post.slug)}`;
+  const pageUrl = absoluteArticleUrl(post.slug);
   const pageDescription = post.excerpt || previewText(post) || post.title;
 
   if (title) title.textContent = post.title;
@@ -1946,8 +1956,8 @@ function renderDetail() {
   const next = posts[idx + 1];
   if (nav) {
     nav.innerHTML = `
-      <span class="prev-post">← 上一篇：${prev ? `<a href="article.html#${encodeURIComponent(prev.slug)}">${escapeHtml(prev.title)}</a>` : '暂无'}</span>
-      <span class="next-post">下一篇：${next ? `<a href="article.html#${encodeURIComponent(next.slug)}">${escapeHtml(next.title)}</a>` : '暂无'} →</span>`;
+      <span class="prev-post">← 上一篇：${prev ? `<a href="${articleUrl(prev.slug)}">${escapeHtml(prev.title)}</a>` : '暂无'}</span>
+      <span class="next-post">下一篇：${next ? `<a href="${articleUrl(next.slug)}">${escapeHtml(next.title)}</a>` : '暂无'} →</span>`;
   }
 }
 
