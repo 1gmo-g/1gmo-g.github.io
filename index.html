@@ -1291,10 +1291,51 @@ function normalizeText(value) {
   return String(value || '').toLowerCase().trim();
 }
 
+function normalizePost(source, index) {
+  const raw = source || {};
+  const slug = String(raw.slug || '').trim() || slugify(`${raw.title || 'post'}-${index}`);
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags.map(String).map((tag) => tag.trim()).filter(Boolean)
+    : [];
+  return {
+    slug,
+    title: String(raw.title || '未命名文章'),
+    date: String(raw.date || ''),
+    category: String(raw.category || '未分类').trim() || '未分类',
+    excerpt: String(raw.excerpt || ''),
+    tags,
+    cover: String(raw.cover || ''),
+    body: String(raw.body || ''),
+    top: !!raw.top,
+    views: Number(raw.views) || 0,
+    comments: Number(raw.comments) || 0,
+  };
+}
+
+function normalizePosts(list) {
+  const seen = new Set();
+  return (list || []).map((item, index) => {
+    const post = normalizePost(item, index);
+    let slug = post.slug;
+    let suffix = 1;
+    while (seen.has(slug)) slug = `${post.slug}-${++suffix}`;
+    seen.add(slug);
+    post.slug = slug;
+    return post;
+  });
+}
+
+function sortedPosts() {
+  return [...posts].sort((a, b) =>
+    Number(b.top) - Number(a.top) || String(b.date || '').localeCompare(String(a.date || ''))
+  );
+}
+
 function postsMatching(query) {
   const q = normalizeText(query);
-  if (!q) return [...posts];
-  return posts.filter((p) => {
+  const list = sortedPosts();
+  if (!q) return list;
+  return list.filter((p) => {
     const haystack = [
       p.title,
       p.excerpt,
@@ -1766,7 +1807,7 @@ async function loadPosts() {
       const res = await fetch(`${DATA_API}?ts=${Date.now()}`);
       if (res.ok) {
         const data = await res.json();
-        posts = JSON.parse(decodeBase64Unicode(data.content));
+        posts = normalizePosts(JSON.parse(decodeBase64Unicode(data.content)));
         loaded = true;
       } else if (attempt === 0) {
         await new Promise((resolve) => setTimeout(resolve, 800));
