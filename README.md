@@ -6,10 +6,11 @@
 
 ```
 blog-site/
-├── index.html      # 首页：文章列表、分页、侧边栏
+├── index.html      # 首页：文章列表、站内搜索、分页、侧边栏
 ├── article.html    # 文章详情页：正文、标签、评论演示、上下篇
 ├── category.html   # 分类页：按分类聚合与过滤
 ├── tags.html        # 标签页：按标签聚合与过滤
+├── archive.html    # 归档页：按月份聚合历史文章
 ├── about.html      # 关于页
 ├── admin.html      # 发布后台（不被搜索引擎收录）
 ├── 404.html        # 缺失页面提示
