@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blog-shell-v2';
+const CACHE_NAME = 'blog-shell-v3';
 const CORE_PAGES = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const CORE_PAGES = [
   './og.svg',
   './og.png',
   './manifest.json',
+  './feed.xml',
+  './robots.txt',
 ];
 
 self.addEventListener('install', (event) => {
@@ -44,6 +46,17 @@ async function networkFirst(request) {
   }
 }
 
+async function navigationFirst(request) {
+  try {
+    return await networkFirst(request);
+  } catch (error) {
+    const cache = await caches.open(CACHE_NAME);
+    const fallback = await cache.match('./404.html') || await cache.match('./index.html');
+    if (fallback) return fallback;
+    throw error;
+  }
+}
+
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
@@ -65,7 +78,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
-    event.respondWith(networkFirst(request));
+    event.respondWith(navigationFirst(request));
     return;
   }
   event.respondWith(cacheFirst(request));
