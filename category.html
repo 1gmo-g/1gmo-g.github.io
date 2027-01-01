@@ -436,6 +436,8 @@ body.theme-dark .comments.theme-light .avatar {
 }
 
 .comments-title { font-size: 18px; margin-bottom: 18px; }
+.giscus-mount { min-height: 220px; }
+.giscus-mount iframe { border-radius: 12px; }
 
 .comment-list { list-style: none; margin-bottom: 26px; }
 
@@ -1356,6 +1358,37 @@ function renderHot() {
     : '<li class="empty-tip">暂无热门文章</li>';
 }
 
+const GISCUS_REPO = '1gmo-g/1gmo-g.github.io';
+const GISCUS_REPO_ID = 'R_kgDOWp1q1g';
+const GISCUS_CATEGORY = 'General';
+const GISCUS_CATEGORY_ID = 'DIC_kwDOWp1q1s4DO5wz';
+
+function initGiscus(post) {
+  const mount = document.getElementById('giscusMount');
+  if (!mount) return;
+  mount.innerHTML = '';
+  if (!post) return;
+
+  const script = document.createElement('script');
+  script.src = 'https://giscus.app/client.js';
+  script.async = true;
+  script.crossOrigin = 'anonymous';
+  script.setAttribute('data-repo', GISCUS_REPO);
+  script.setAttribute('data-repo-id', GISCUS_REPO_ID);
+  script.setAttribute('data-category', GISCUS_CATEGORY);
+  script.setAttribute('data-category-id', GISCUS_CATEGORY_ID);
+  script.setAttribute('data-mapping', 'specific');
+  script.setAttribute('data-term', post.slug);
+  script.setAttribute('data-strict', '1');
+  script.setAttribute('data-reactions-enabled', '1');
+  script.setAttribute('data-emit-metadata', '0');
+  script.setAttribute('data-input-position', 'bottom');
+  script.setAttribute('data-theme', 'light');
+  script.setAttribute('data-lang', 'zh-CN');
+  script.setAttribute('data-loading', 'lazy');
+  mount.appendChild(script);
+}
+
 function renderArchive() {
   const archive = document.getElementById('archiveList');
   if (!archive) return;
@@ -1415,6 +1448,7 @@ function renderDetail() {
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
     if (commentTitle) commentTitle.textContent = '0 条评论';
+    initGiscus(null);
     return;
   }
 
@@ -1426,6 +1460,7 @@ function renderDetail() {
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
+  initGiscus(post);
 
   const idx = posts.findIndex((p) => p.slug === slug);
   const prev = posts[idx - 1];
