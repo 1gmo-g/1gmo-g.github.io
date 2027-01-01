@@ -1,0 +1,19 @@
+{
+  "name": "跨年那天制作了一个网站",
+  "short_name": "墨",
+  "description": "记录日常、整理分享，把走过的路和用过的东西慢慢写下来。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eeec",
+  "theme_color": "#e9eeec",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
