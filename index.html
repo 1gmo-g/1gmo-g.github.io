@@ -2294,7 +2294,7 @@ function renderPosts(page) {
 function renderHot() {
   const hotList = document.getElementById('hotList');
   if (!hotList) return;
-  const hot = [...posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+  const hot = [...posts].sort((a, b) => (b.views || 0) - (a.views || 0) || String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 5);
   hotList.innerHTML = hot.length
     ? hot.map((p) => `<li><a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')
     : '<li class="empty-tip">暂无热门文章</li>';
@@ -2613,7 +2613,11 @@ function renderDetail() {
   renderRelated(post);
   trackArticleView(post);
 
-  const latestPosts = [...posts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sortedByDate = (list) => [...list].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sameCategory = posts.filter((p) => categoryOf(p) === categoryOf(post));
+  const sameSeries = posts.filter((p) => seriesOf(p) && seriesOf(p) === seriesOf(post));
+  const pool = sameCategory.length >= 2 ? sameCategory : (sameSeries.length >= 2 ? sameSeries : posts);
+  const latestPosts = sortedByDate(pool);
   const idx = latestPosts.findIndex((p) => p.slug === slug);
   const prev = latestPosts[idx - 1];
   const next = latestPosts[idx + 1];
