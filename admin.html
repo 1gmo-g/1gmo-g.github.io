@@ -1448,8 +1448,16 @@ function renderAdminMarkdown(md) {
   const blocks = String(md || '').split(/\n{2,}/).filter((block) => block.trim());
   return blocks.map((block) => {
     const lines = block.split('\n').map((line) => line.trimEnd());
-    if (/^###\s+/.test(lines[0])) return `<h3>${inlineAdmin(lines[0].replace(/^###\s+/, ''))}</h3>`;
-    if (/^##\s+/.test(lines[0])) return `<h2>${inlineAdmin(lines[0].replace(/^##\s+/, ''))}</h2>`;
+    if (/^###\s+/.test(lines[0])) {
+      const head = `<h3>${inlineAdmin(lines[0].replace(/^###\s+/, ''))}</h3>`;
+      const rest = lines.slice(1);
+      return rest.length ? head + rest.map((line) => `<p>${inlineAdmin(line)}</p>`).join('') : head;
+    }
+    if (/^##\s+/.test(lines[0])) {
+      const head = `<h2>${inlineAdmin(lines[0].replace(/^##\s+/, ''))}</h2>`;
+      const rest = lines.slice(1);
+      return rest.length ? head + rest.map((line) => `<p>${inlineAdmin(line)}</p>`).join('') : head;
+    }
     if (/^-\s+/.test(lines[0])) {
       return `<ul>${lines.map((line) => `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
     }
