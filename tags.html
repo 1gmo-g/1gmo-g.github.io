@@ -1288,6 +1288,13 @@ if (navToggle && siteNav) {
   });
 }
 
+// ===== 离线外壳：仅在 HTTP/HTTPS 环境注册 Service Worker =====
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
 // ===== 运行天数：按建站日期自动计算，每过一天自动 +1 =====
 const SITE_START = new Date(2027, 0, 1); // 建站日期（年, 月从0开始, 日）
 (function () {
