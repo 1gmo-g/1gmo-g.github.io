@@ -1343,6 +1343,7 @@ body.admin-page #deleteBtn {
           <div class="admin-preview">
             <div class="admin-preview-head">
               <span id="previewStats">正文 0 字 · 摘要 0/100 · 标签 0 个</span>
+              <span id="adminPostStats">新建文章暂无历史计数</span>
               <span class="draft-tip">草稿自动保存在当前浏览器</span>
             </div>
             <img id="previewCover" alt="封面预览" hidden />
@@ -1461,17 +1462,26 @@ function inlineAdmin(text) {
 
 function renderAdminMarkdown(md) {
   const blocks = String(md || '').split(/\n{2,}/).filter((block) => block.trim());
+  const restHtml = (rest) => {
+    const items = rest.filter(Boolean);
+    if (!items.length) return '';
+    const listItems = items.filter((line) => /^-\s+/.test(line));
+    if (listItems.length === items.length) {
+      return `<ul>${items.map((line) => `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
+    }
+    return items.map((line) => /^-\s+/.test(line)
+      ? `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`
+      : `<p>${inlineAdmin(line)}</p>`).join('');
+  };
   return blocks.map((block) => {
     const lines = block.split('\n').map((line) => line.trimEnd());
     if (/^###\s+/.test(lines[0])) {
       const head = `<h3>${inlineAdmin(lines[0].replace(/^###\s+/, ''))}</h3>`;
-      const rest = lines.slice(1);
-      return rest.length ? head + rest.map((line) => `<p>${inlineAdmin(line)}</p>`).join('') : head;
+      return head + restHtml(lines.slice(1));
     }
     if (/^##\s+/.test(lines[0])) {
       const head = `<h2>${inlineAdmin(lines[0].replace(/^##\s+/, ''))}</h2>`;
-      const rest = lines.slice(1);
-      return rest.length ? head + rest.map((line) => `<p>${inlineAdmin(line)}</p>`).join('') : head;
+      return head + restHtml(lines.slice(1));
     }
     if (/^-\s+/.test(lines[0])) {
       return `<ul>${lines.map((line) => `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
@@ -1563,6 +1573,38 @@ function base64Json(data) {
 function decodeBase64Unicode(base64) {
   const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
   return new TextDecoder('utf-8').decode(bytes);
+}
+
+const COUNTER_BASE = 'https://abacus.jasoncameron.dev';
+const COUNTER_NAMESPACE = '1gmo-g.github.io';
+
+function adminCounterKey(slug) {
+  const bytes = Array.from(new TextEncoder().encode(String(slug || '')));
+  const b64 = btoa(bytes.map((b) => String.fromCharCode(b)).join(''));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 60);
+}
+
+async function readAdminCounter(kind, slug) {
+  try {
+    const res = await fetch(`${COUNTER_BASE}/get/${COUNTER_NAMESPACE}/${kind}-${adminCounterKey(slug)}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number(data.value) || 0;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function refreshAdminRemoteStats() {
+  const post = currentPosts.find((p) => p.slug === editingSlug);
+  if (!post) return;
+  const [views, likes] = await Promise.all([
+    readAdminCounter('view', post.slug),
+    readAdminCounter('like', post.slug),
+  ]);
+  if (views !== null) post.views = views;
+  if (likes !== null) post.likes = likes;
+  renderAdminStats(post);
 }
 
 function friendlyFetchError(err) {
@@ -1663,6 +1705,16 @@ async function refreshPosts(cfg) {
   populateSelect();
 }
 
+function renderAdminStats(post) {
+  const stats = $('adminPostStats');
+  if (!stats) return;
+  if (post) {
+    stats.textContent = `浏览 ${Number(post.views) || 0} · 点赞 ${Number(post.likes) || 0} · 评论 ${Number(post.comments) || 0}`;
+  } else {
+    stats.textContent = '新建文章暂无历史计数';
+  }
+}
+
 function fillForm(post) {
   editingSlug = post?.slug || '';
   $('postTitle').value = post?.title || '';
@@ -1673,6 +1725,7 @@ function fillForm(post) {
   $('postExcerpt').value = post?.excerpt || '';
   $('postBody').value = post?.body || '';
   $('postTop').checked = !!post?.top;
+  renderAdminStats(post);
   updatePreview();
 }
 
@@ -1697,6 +1750,7 @@ function restoreDraft(draft) {
   $('postTop').checked = !!draft.top;
   const post = currentPosts.find((p) => p.slug === editingSlug);
   if (post) $('postSelect').value = encodeURIComponent(post.slug);
+  renderAdminStats(post);
   updatePreview();
 }
 
@@ -1768,6 +1822,7 @@ function readForm() {
   const excerptInput = $('postExcerpt').value.trim();
   const excerpt = excerptInput || body.split(/\n/).map((line) => line.trim()).find(Boolean) || title;
   return {
+    ...old,
     slug,
     title,
     date,
@@ -1814,6 +1869,7 @@ async function init() {
     editingSlug = decodeURIComponent($('postSelect').value || '');
     fillForm(currentPosts.find((p) => p.slug === editingSlug));
     saveDraft();
+    refreshAdminRemoteStats();
   });
 
   $('saveCfg').addEventListener('click', () => {
@@ -1912,6 +1968,7 @@ async function init() {
   if (draft) restoreDraft(draft);
   else fillForm(null);
   updatePreview();
+  refreshAdminRemoteStats();
 }
 
 init();
