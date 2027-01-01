@@ -227,6 +227,17 @@ a:hover { color: var(--accent-dark); }
 .site-nav a.active,
 .site-nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
+.site-nav a.admin-link {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.site-nav a.admin-link:hover { color: var(--accent); }
+
+.footer-admin-link { opacity: 0.72; }
+
+.footer-admin-link:hover { opacity: 1; }
+
 .nav-toggle {
   display: none;
   background: var(--card);
@@ -1332,6 +1343,7 @@ body.admin-page #deleteBtn {
         <a href="tags.html" class="active">标签</a>
         <a href="archive.html">归档</a>
         <a href="about.html">关于</a>
+        <a href="admin.html" class="admin-link" rel="nofollow">后台</a>
       </nav>
       <button class="nav-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false">☰</button>
     </div>
@@ -1363,7 +1375,7 @@ body.admin-page #deleteBtn {
 
   <footer class="site-footer">
     <div class="container">
-      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录 · <a href="feed.xml" style="color:inherit;">RSS 订阅</a></p>
+      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录 · <a href="feed.xml" style="color:inherit;">RSS 订阅</a> · <a href="admin.html" class="footer-admin-link" style="color:inherit;" rel="nofollow">发布后台</a></p>
     </div>
   </footer>
 
