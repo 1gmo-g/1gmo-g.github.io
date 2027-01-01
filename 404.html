@@ -71,6 +71,19 @@ body.theme-dark {
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 0 10px 10px 0;
+  background: var(--card);
+  color: var(--accent-dark);
+  box-shadow: var(--shadow);
+}
+.skip-link:focus { left: 12px; }
+
 html { scroll-behavior: smooth; }
 
 a:focus-visible,
@@ -309,6 +322,19 @@ a:hover { color: var(--accent-dark); }
   border-radius: 12px;
   border: 1px solid var(--border);
 }
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.post-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.post-content th,
+.post-content td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.post-content th { background: var(--accent-soft); font-weight: 700; }
 .content-image { margin: 18px 0; }
 .content-image figcaption {
   margin-top: 8px;
@@ -1122,6 +1148,7 @@ body.admin-page #deleteBtn {
 </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
@@ -1134,7 +1161,7 @@ body.admin-page #deleteBtn {
     </div>
   </header>
 
-  <main class="container layout" style="padding-top:42px;">
+  <main id="main" class="container layout" style="padding-top:42px;">
     <div class="post-main">
       <h1 class="post-title">页面不存在</h1>
       <p class="page-desc">你打开的链接可能已经失效、被移动，或者地址输入有误。</p>
