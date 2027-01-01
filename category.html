@@ -1737,6 +1737,7 @@ function normalizePost(source, index) {
     ? raw.tags.map(String).map((tag) => tag.trim()).filter(Boolean)
     : [];
   return {
+    ...raw,
     slug,
     title: String(raw.title || '未命名文章'),
     date: String(raw.date || ''),
@@ -1821,7 +1822,7 @@ function highlightMatch(text, query) {
 
 function safeUrl(url) {
   const value = String(url || '').trim();
-  if (/^(https?:\/\/|mailto:)/.test(value)) return escapeHtml(value);
+  if (/^(https?:\/\/|mailto:|#|\/|\.\/|\?)/.test(value)) return escapeHtml(value);
   return '#';
 }
 
@@ -2329,6 +2330,7 @@ function renderDetail() {
 
   const pageUrl = absoluteArticleUrl(post.slug);
   const pageDescription = post.excerpt || previewText(post) || post.title;
+  const pageImage = /^https?:\/\//.test(post.cover || '') ? post.cover : `${SITE_URL}og.png`;
 
   if (title) title.textContent = post.title;
   if (document.title) document.title = `${post.title} - 跨年那天制作了一个网站`;
@@ -2337,6 +2339,8 @@ function renderDetail() {
   setMeta('ogTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
   setMeta('ogDescription', 'content', pageDescription);
   setMeta('ogUrl', 'content', pageUrl);
+  setMeta('ogImage', 'content', pageImage);
+  setMeta('twitterImage', 'content', pageImage);
   setMeta('articlePublished', 'content', post.date || '');
   setMeta('articleModified', 'content', post.date || '');
   const postCategory = categoryOf(post);
@@ -2351,7 +2355,7 @@ function renderDetail() {
     keywords: (post.tags || []).join(', '),
     mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
     url: pageUrl,
-    image: `${SITE_URL}og.png`,
+    image: pageImage,
     author: { '@type': 'Person', name: '墨', url: SITE_URL },
     publisher: {
       '@type': 'Organization',
@@ -2501,6 +2505,7 @@ window.addEventListener('hashchange', () => {
 
 // ===== 互动竹叶：鼠标划过 / 手指触碰处会把竹叶排开 =====
 (function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   canvas.id = 'rainCanvas';
   document.body.prepend(canvas);
