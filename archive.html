@@ -274,6 +274,27 @@ a:hover { color: var(--accent-dark); }
   padding: 2px 6px;
   font-size: 0.92em;
 }
+.post-content pre {
+  margin: 14px 0;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.post-content pre code {
+  background: transparent;
+  padding: 0;
+  font-family: Consolas, "Courier New", monospace;
+}
+.post-content blockquote {
+  margin: 14px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 12px 12px 0;
+  color: var(--accent-dark);
+}
 .post-content img {
   max-width: 100%;
   height: auto;
@@ -1351,6 +1372,13 @@ function renderMarkdown(md) {
     }
     if (/^\d+\.\s+/.test(lines[0])) {
       return `<ol>${lines.map((line) => `<li>${inlineMarkdown(line.replace(/^\d+\.\s+/, ''))}</li>`).join('')}</ol>`;
+    }
+    if (/^```/.test(block.trim())) {
+      const code = block.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '');
+      return `<pre><code>${escapeHtml(code)}</code></pre>`;
+    }
+    if (/^>\s?/.test(lines[0])) {
+      return `<blockquote>${lines.map((line) => inlineMarkdown(line.replace(/^>\s?/, ''))).join('<br />')}</blockquote>`;
     }
     const imageMatch = block.trim().match(/!\[([^\]]*)\]\(([^)]+)\)/);
     if (imageMatch) {
