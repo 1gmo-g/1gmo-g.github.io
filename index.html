@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://giscus.app" crossorigin />
   <link rel="preconnect" href="https://api.github.com" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="canonical" href="https://1gmo-g.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="跨年那天制作了一个网站" />
@@ -779,6 +780,7 @@ body.theme-dark .comments.theme-light .avatar {
   .post-title { font-size: 22px; }
   .post-nav { grid-template-columns: 1fr; }
   .nav-next { text-align: left; }
+  .search-row { flex-direction: column; }
   .form-row { flex-direction: column; }
 }
 
@@ -912,8 +914,10 @@ body.theme-dark .comments.theme-light .avatar {
 .search-box {
   margin-bottom: 22px;
 }
+.search-row { display: flex; gap: 10px; }
 .search-box input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 46px;
   padding: 10px 16px;
   border: 1px solid var(--border);
@@ -921,6 +925,18 @@ body.theme-dark .comments.theme-light .avatar {
   background: var(--card);
   color: var(--text);
   font-size: 15px;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.search-box select {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
   font-family: inherit;
   box-shadow: var(--shadow);
   outline: none;
@@ -1246,7 +1262,14 @@ body.admin-page #deleteBtn {
     <!-- 左栏：文章列表 + 分页 -->
     <div class="main-col">
       <div class="search-box">
-        <input id="postSearch" type="search" placeholder="搜索标题、摘要、正文或标签…" aria-label="搜索文章" />
+        <div class="search-row">
+          <input id="postSearch" type="search" placeholder="搜索标题、摘要、正文或标签…" aria-label="搜索文章" />
+          <select id="sortSelect" aria-label="文章排序">
+            <option value="latest">最新</option>
+            <option value="views">最多浏览</option>
+            <option value="short">短阅读</option>
+          </select>
+        </div>
         <p class="search-status" id="searchStatus" aria-live="polite"></p>
       </div>
       <div class="post-list" id="postList">
@@ -1594,7 +1617,9 @@ const postList = document.getElementById('postList');
 const pagination = document.getElementById('pagination');
 const searchInput = document.getElementById('postSearch');
 const searchStatus = document.getElementById('searchStatus');
+const sortSelect = document.getElementById('sortSelect');
 let searchQuery = '';
+let sortMode = 'latest';
 
 function normalizeText(value) {
   return String(value || '').toLowerCase().trim();
@@ -1635,8 +1660,16 @@ function normalizePosts(list) {
 }
 
 function sortedPosts() {
-  return [...posts].sort((a, b) =>
-    Number(b.top) - Number(a.top) || String(b.date || '').localeCompare(String(a.date || ''))
+  const list = [...posts];
+  const pinnedFirst = (a, b) => Number(b.top) - Number(a.top);
+  if (sortMode === 'views') {
+    return list.sort((a, b) => pinnedFirst(a, b) || (Number(b.views) || 0) - (Number(a.views) || 0));
+  }
+  if (sortMode === 'short') {
+    return list.sort((a, b) => pinnedFirst(a, b) || String(a.body || '').length - String(b.body || '').length);
+  }
+  return list.sort((a, b) =>
+    pinnedFirst(a, b) || String(b.date || '').localeCompare(String(a.date || ''))
   );
 }
 
@@ -2083,6 +2116,7 @@ function renderDetail() {
   const views = document.querySelector('.meta-views');
   const comments = document.querySelector('.meta-comments');
   const words = document.querySelector('.meta-words');
+  const breadcrumbCategory = document.getElementById('breadcrumbCategory');
   const readTime = document.querySelector('.meta-read');
   const tags = document.querySelector('.post-tags');
   const content = document.querySelector('.post-content');
@@ -2097,6 +2131,7 @@ function renderDetail() {
     if (comments) comments.textContent = '0 条评论';
     if (words) words.textContent = '0 字';
     if (readTime) readTime.textContent = '约 0 分钟';
+    if (breadcrumbCategory) breadcrumbCategory.textContent = '正文';
     if (tags) tags.innerHTML = '';
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="nav-card nav-prev"><span class="nav-label">返回</span><a href="index.html">返回首页</a></span>';
@@ -2155,6 +2190,7 @@ function renderDetail() {
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
+  if (breadcrumbCategory) breadcrumbCategory.textContent = categoryOf(post);
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
   enhancePostContent(content);
@@ -2231,6 +2267,12 @@ initScrollWidgets();
 if (searchInput) {
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value.trim();
+    renderPosts(1);
+  });
+}
+if (sortSelect) {
+  sortSelect.addEventListener('change', () => {
+    sortMode = sortSelect.value;
     renderPosts(1);
   });
 }
