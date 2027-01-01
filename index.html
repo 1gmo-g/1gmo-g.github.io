@@ -11,6 +11,7 @@
   <meta property="og:title" content="跨年那天制作了一个网站" />
   <meta property="og:description" content="记录日常、整理分享，把走过的路和用过的东西慢慢写下来。" />
   <meta property="og:url" content="https://1gmo-g.github.io/" />
+  <link rel="alternate" type="application/rss+xml" title="跨年那天制作了一个网站" href="feed.xml" />
   <style>
 /* ============ 基础与变量 ============ */
 @view-transition { navigation: auto; }
@@ -382,6 +383,29 @@ a:hover { color: var(--accent-dark); }
 .like-btn.liked { background: var(--accent); color: #fff; }
 
 .post-nav { display: flex; gap: 18px; font-size: 14px; }
+
+.related-posts { margin-top: 34px; }
+.related-title { font-size: 18px; margin-bottom: 16px; }
+.related-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.related-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.related-card-title { font-size: 15px; line-height: 1.45; font-weight: 600; }
+.related-card-meta { font-size: 13px; color: var(--muted); }
 
 /* ============ 评论区 ============ */
 .comments { margin-top: 34px; }
@@ -898,6 +922,7 @@ body.theme-dark .comments.theme-light .avatar {
   .hero-title { font-size: 26px; }
   .archive-item { grid-template-columns: 1fr; gap: 4px; }
   .archive-excerpt { grid-column: 1; }
+  .related-list { grid-template-columns: 1fr; }
 }
 
 /* ============ 互动雨幕 ============ */
@@ -1061,6 +1086,11 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = String(str);
   return div.innerHTML;
+}
+
+function setMeta(id, attr, value) {
+  const el = document.getElementById(id);
+  if (el) el.setAttribute(attr, String(value || ''));
 }
 
 // ===== 详情页：文章目录滚动高亮 =====
@@ -1387,6 +1417,43 @@ function renderHot() {
     : '<li class="empty-tip">暂无热门文章</li>';
 }
 
+function relatedPosts(post) {
+  const postTags = new Set(post.tags || []);
+  return posts
+    .filter((p) => p.slug !== post.slug)
+    .map((p) => {
+      let score = 0;
+      if (categoryOf(p) === categoryOf(post)) score += 2;
+      const pTags = new Set(p.tags || []);
+      postTags.forEach((tag) => { if (pTags.has(tag)) score += 1; });
+      return { post: p, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || String(b.post.date || '').localeCompare(String(a.post.date || '')))
+    .slice(0, 4)
+    .map((item) => item.post);
+}
+
+function renderRelated(post) {
+  const box = document.getElementById('relatedPosts');
+  const list = document.getElementById('relatedList');
+  if (!box || !list) return;
+
+  const related = post ? relatedPosts(post) : [];
+  if (!related.length) {
+    box.hidden = true;
+    list.innerHTML = '';
+    return;
+  }
+
+  box.hidden = false;
+  list.innerHTML = related.map((p) => `
+    <a class="related-card" href="article.html#${encodeURIComponent(p.slug)}">
+      <span class="related-card-title">${escapeHtml(p.title)}</span>
+      <span class="related-card-meta">📅 ${escapeHtml(p.date || '暂无日期')} · 🗂 ${escapeHtml(categoryOf(p))}</span>
+    </a>`).join('');
+}
+
 const GISCUS_REPO = '1gmo-g/1gmo-g.github.io';
 const GISCUS_REPO_ID = 'R_kgDOWp1q1g';
 const GISCUS_CATEGORY = 'Announcements';
@@ -1484,11 +1551,20 @@ function renderDetail() {
     if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
     if (commentTitle) commentTitle.textContent = '0 条评论';
     initGiscus(null);
+    renderRelated(null);
     return;
   }
 
+  const pageUrl = `https://1gmo-g.github.io/article.html#${encodeURIComponent(post.slug)}`;
+  const pageDescription = post.excerpt || previewText(post) || post.title;
+
   if (title) title.textContent = post.title;
   if (document.title) document.title = `${post.title} - 跨年那天制作了一个网站`;
+  setMeta('metaDescription', 'content', pageDescription);
+  setMeta('metaCanonical', 'href', pageUrl);
+  setMeta('ogTitle', 'content', `${post.title} - 跨年那天制作了一个网站`);
+  setMeta('ogDescription', 'content', pageDescription);
+  setMeta('ogUrl', 'content', pageUrl);
   if (date) date.textContent = post.date || '暂无';
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
@@ -1496,6 +1572,7 @@ function renderDetail() {
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
   initGiscus(post);
+  renderRelated(post);
 
   const idx = posts.findIndex((p) => p.slug === slug);
   const prev = posts[idx - 1];
