@@ -569,6 +569,7 @@ body.theme-dark .comments.theme-light .avatar {
   background: var(--accent-soft);
   border-left-color: var(--accent);
 }
+.toc-link.toc-sub { padding-left: 22px; font-size: 13px; }
 
 /* ============ 页脚 ============ */
 .site-footer {
@@ -1066,10 +1067,15 @@ function setMeta(id, attr, value) {
 }
 
 // ===== 详情页：文章目录滚动高亮 =====
-const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
-const sections = tocLinks
-  .map((link) => document.querySelector(link.getAttribute('href')))
-  .filter(Boolean);
+let tocLinks = [];
+let sections = [];
+
+function refreshTocTargets() {
+  tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+  sections = tocLinks
+    .map((link) => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+}
 
 function highlightToc() {
   if (!sections.length) return;
@@ -1083,6 +1089,7 @@ function highlightToc() {
   });
 }
 window.addEventListener('scroll', highlightToc);
+refreshTocTargets();
 highlightToc();
 
 // ===== 详情页：点赞（单次有效，本地计数） =====
@@ -1210,6 +1217,29 @@ function renderMarkdown(md) {
     }
     return block.split('\n').map((line) => `<p>${line}</p>`).join('');
   }).join('');
+}
+
+function buildToc() {
+  const toc = document.getElementById('toc');
+  if (!toc) return;
+
+  const headings = Array.from(document.querySelectorAll('.post-content h2, .post-content h3'));
+  if (!headings.length) {
+    toc.innerHTML = '<span class="empty-tip" style="padding:14px 16px;">暂无目录</span>';
+    refreshTocTargets();
+    return;
+  }
+
+  toc.innerHTML = headings.map((heading, index) => {
+    const text = heading.textContent.trim();
+    const id = heading.id || slugify(`${text}-${index}`);
+    heading.id = id;
+    const level = heading.tagName === 'H3' ? 'toc-sub' : '';
+    return `<a class="toc-link ${level}" href="#${id}">${escapeHtml(text)}</a>`;
+  }).join('');
+
+  refreshTocTargets();
+  highlightToc();
 }
 
 function updatePostCounts() {
@@ -1521,6 +1551,7 @@ function renderDetail() {
     if (tags) tags.innerHTML = '';
     if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
     if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
+    buildToc();
     if (commentTitle) commentTitle.textContent = '0 条评论';
     initGiscus(null);
     renderRelated(null);
@@ -1543,6 +1574,7 @@ function renderDetail() {
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
+  buildToc();
   initGiscus(post);
   renderRelated(post);
 
