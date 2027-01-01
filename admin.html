@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>发布后台 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <style>
 /* ============ 基础与变量 ============ */
 @view-transition { navigation: auto; }
@@ -895,7 +896,10 @@ body.admin-page #deleteBtn {
             <input type="date" id="postDate" />
           </div>
           <div class="form-row">
+            <input type="text" id="postCategory" placeholder="分类（选填，例如：日常, 学习）" />
             <input type="text" id="postTags" placeholder="标签，用逗号隔开，例如：日常, 记录" />
+          </div>
+          <div class="form-row">
             <input type="text" id="postCover" placeholder="封面图链接（可选）" />
           </div>
           <textarea id="postExcerpt" rows="2" placeholder="一句话摘要（选填）"></textarea>
@@ -928,7 +932,7 @@ body.admin-page #deleteBtn {
               <input type="text" id="cfgPath" placeholder="数据文件路径" />
             </div>
             <textarea id="cfgToken" rows="2" placeholder="GitHub 个人访问令牌（只保存在当前手机浏览器）"></textarea>
-            <textarea id="cfgHook" rows="2" placeholder="Netlify 部署钩子地址（选填，填好后发布会自动触发）"></textarea>
+            <textarea id="cfgHook" rows="2" placeholder="部署钩子地址（选填；GitHub Pages 一般不需要，仅旧 Netlify 备用站使用）"></textarea>
             <button type="button" class="submit-btn" id="saveCfg">保存设置</button>
           </div>
         </details>
@@ -939,8 +943,8 @@ body.admin-page #deleteBtn {
       <section class="widget">
         <h3 class="widget-title">使用说明</h3>
         <ul class="info-list">
-          <li><strong>1.</strong> 首次进入先在“后台设置”填写 GitHub 令牌；部署钩子选填。</li>
-          <li><strong>2.</strong> 选择“新建文章”，填写标题、摘要和正文。</li>
+          <li><strong>1.</strong> 首次进入先在“后台设置”填写 GitHub 令牌；部署钩子一般留空。</li>
+          <li><strong>2.</strong> 选择“新建文章”，填写标题、分类、标签、摘要和正文。</li>
           <li><strong>3.</strong> 点“保存并发布”，提交成功后刷新首页即可看到新文章。</li>
           <li><strong>4.</strong> 令牌不要发给别人，也不要截图外发。</li>
         </ul>
@@ -1075,6 +1079,7 @@ function fillForm(post) {
   if (!post) {
     $('postTitle').value = '';
     $('postDate').value = today();
+    $('postCategory').value = '';
     $('postTags').value = '';
     $('postCover').value = '';
     $('postExcerpt').value = '';
@@ -1085,6 +1090,7 @@ function fillForm(post) {
   editingSlug = post.slug;
   $('postTitle').value = post.title || '';
   $('postDate').value = post.date || today();
+  $('postCategory').value = post.category || '';
   $('postTags').value = (post.tags || []).join(', ');
   $('postCover').value = post.cover || '';
   $('postExcerpt').value = post.excerpt || '';
@@ -1102,6 +1108,7 @@ function readForm() {
     slug,
     title,
     date: $('postDate').value || today(),
+    category: $('postCategory').value.trim() || '未分类',
     excerpt: $('postExcerpt').value.trim(),
     tags: $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean),
     cover: $('postCover').value.trim(),
@@ -1145,7 +1152,7 @@ async function init() {
       editingSlug = post.slug;
       await refreshPosts(cfg);
       $('postSelect').value = encodeURIComponent(post.slug);
-      $('adminHint').textContent = '发布成功，网站正在自动重新部署；稍等 1–2 分钟后刷新首页。';
+      $('adminHint').textContent = '发布成功，数据已提交；稍等几秒后刷新首页即可看到。';
     } catch (err) {
       $('adminHint').textContent = err.message;
     } finally {
