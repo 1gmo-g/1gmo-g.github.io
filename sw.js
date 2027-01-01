@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blog-shell-v1';
+const CACHE_NAME = 'blog-shell-v2';
 const CORE_PAGES = [
   './',
   './index.html',
@@ -9,7 +9,11 @@ const CORE_PAGES = [
   './about.html',
   './404.html',
   './favicon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
   './og.svg',
+  './og.png',
   './manifest.json',
 ];
 
@@ -54,6 +58,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.hostname === 'api.github.com' && url.pathname.includes('posts.json')) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
