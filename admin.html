@@ -646,6 +646,39 @@ body.theme-dark .comments { color-scheme: dark; }
 
 .form-hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
+.admin-preview {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.admin-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+#previewCover {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.admin-preview-body { min-height: 120px; }
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* ============ 侧边栏 ============ */
 .sidebar { display: flex; flex-direction: column; gap: 24px; }
 
@@ -1295,6 +1328,18 @@ body.admin-page #deleteBtn {
           </div>
           <textarea id="postExcerpt" rows="2" placeholder="一句话摘要（选填）" aria-label="一句话摘要" autocomplete="off"></textarea>
           <textarea id="postBody" rows="10" placeholder="正文，支持换行；小标题用 ## ，列表用 - 开头" aria-label="文章正文" required></textarea>
+
+          <div class="admin-preview">
+            <div class="admin-preview-head">
+              <span id="previewStats">正文 0 字 · 摘要 0/100 · 标签 0 个</span>
+              <span class="draft-tip">草稿自动保存在当前浏览器</span>
+            </div>
+            <img id="previewCover" alt="封面预览" hidden />
+            <div class="admin-preview-body post-content" id="previewBody">
+              <p class="empty-tip">正文预览会显示在这里。</p>
+            </div>
+          </div>
+
           <div class="form-row" style="align-items:center;">
             <label style="display:flex;gap:8px;align-items:center;font-size:14px;">
               <input type="checkbox" id="postTop" aria-label="置顶文章" /> 置顶
@@ -1303,8 +1348,12 @@ body.admin-page #deleteBtn {
               <option value="">新建文章</option>
             </select>
           </div>
-          <button type="submit" class="submit-btn" id="saveBtn">保存并发布</button>
-          <button type="button" class="submit-btn" id="deleteBtn" style="background:#7a2f2b;margin-left:10px;">删除这篇</button>
+          <div class="admin-actions">
+            <button type="submit" class="submit-btn" id="saveBtn">保存并发布</button>
+            <button type="button" class="submit-btn" id="deleteBtn" style="background:#7a2f2b;">删除这篇</button>
+            <button type="button" class="submit-btn" id="exportBtn" style="background:#385f46;">导出 JSON</button>
+            <button type="button" class="submit-btn" id="clearDraftBtn" style="background:#6b6258;">清除草稿</button>
+          </div>
           <p class="form-hint" id="adminHint"></p>
         </form>
       </section>
@@ -1335,8 +1384,8 @@ body.admin-page #deleteBtn {
         <h3 class="widget-title">使用说明</h3>
         <ul class="info-list">
           <li><strong>1.</strong> 首次进入先在“后台设置”填写 GitHub 令牌；部署钩子一般留空。</li>
-          <li><strong>2.</strong> 选择“新建文章”，填写标题、分类、标签、摘要和正文。</li>
-          <li><strong>3.</strong> 点“保存并发布”，提交成功后刷新首页即可看到新文章。</li>
+          <li><strong>2.</strong> 选择“新建文章”，填写标题、分类、标签、摘要和正文；未发布草稿会自动存在当前浏览器。</li>
+          <li><strong>3.</strong> 点“保存并发布”，提交成功后刷新首页即可看到新文章；“导出 JSON”可备份文章数据。</li>
           <li><strong>4.</strong> 令牌不要发给别人，也不要截图外发。</li>
         </ul>
       </section>
@@ -1350,13 +1399,14 @@ body.admin-page #deleteBtn {
   </footer>
 
   <script>
-// ===== 手机发布后台：通过 GitHub API 写入 posts.json，再触发 Netlify 部署 =====
+// ===== 手机发布后台：通过 GitHub API 写入 posts.json；GitHub Pages 发布后由站点仓库静态托管 =====
 document.querySelectorAll('[data-role="site-year"]').forEach((el) => {
   el.textContent = String(new Date().getFullYear());
 });
 
 const $ = (id) => document.getElementById(id);
 const cfgKey = 'blog-admin-cfg';
+const draftKey = 'blog-admin-draft';
 let currentPosts = [];
 let editingSlug = '';
 
@@ -1368,6 +1418,61 @@ const defaults = {
   token: '',
   hook: '',
 };
+
+// ===== 轻量 Markdown 预览（仅后台使用，不影响前台解析） =====
+function escapeAdmin(str) {
+  const div = document.createElement('div');
+  div.textContent = String(str || '');
+  return div.innerHTML;
+}
+
+function safeAdminUrl(url) {
+  const value = String(url || '').trim();
+  return /^(https?:\/\/|mailto:)/.test(value) ? escapeAdmin(value) : '#';
+}
+
+function inlineAdmin(text) {
+  let html = escapeAdmin(text || '');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) =>
+    `<img src="${safeAdminUrl(url)}" alt="${escapeAdmin(alt)}" loading="lazy" decoding="async" />`);
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) =>
+    `<a href="${safeAdminUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+  html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return html;
+}
+
+function renderAdminMarkdown(md) {
+  const blocks = String(md || '').split(/\n{2,}/).filter((block) => block.trim());
+  return blocks.map((block) => {
+    const lines = block.split('\n').map((line) => line.trimEnd());
+    if (/^###\s+/.test(lines[0])) return `<h3>${inlineAdmin(lines[0].replace(/^###\s+/, ''))}</h3>`;
+    if (/^##\s+/.test(lines[0])) return `<h2>${inlineAdmin(lines[0].replace(/^##\s+/, ''))}</h2>`;
+    if (/^-\s+/.test(lines[0])) {
+      return `<ul>${lines.map((line) => `<li>${inlineAdmin(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
+    }
+    if (/^\d+\.\s+/.test(lines[0])) {
+      return `<ol>${lines.map((line) => `<li>${inlineAdmin(line.replace(/^\d+\.\s+/, ''))}</li>`).join('')}</ol>`;
+    }
+    if (/^```/.test(block.trim())) {
+      const code = block.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '');
+      return `<pre><code>${escapeAdmin(code)}</code></pre>`;
+    }
+    if (/^>\s?/.test(lines[0])) {
+      return `<blockquote>${lines.map((line) => inlineAdmin(line.replace(/^>\s?/, ''))).join('<br />')}</blockquote>`;
+    }
+    const imageMatch = block.trim().match(/!\[([^\]]*)\]\(([^)]+)\)/);
+    if (imageMatch) {
+      return `<figure class="content-image">
+        <img src="${safeAdminUrl(imageMatch[2])}" alt="${escapeAdmin(imageMatch[1])}" loading="lazy" decoding="async" />
+        ${imageMatch[1] ? `<figcaption>${escapeAdmin(imageMatch[1])}</figcaption>` : ''}
+      </figure>`;
+    }
+    return `<p>${lines.map((line) => inlineAdmin(line)).join('<br />')}</p>`;
+  }).join('');
+}
 
 function loadCfg() {
   let saved = {};
@@ -1415,11 +1520,23 @@ function decodeBase64Unicode(base64) {
   return new TextDecoder('utf-8').decode(bytes);
 }
 
+function friendlyFetchError(err) {
+  if (err instanceof TypeError) return '网络连接失败，请检查网络后重试。';
+  return err.message || '操作失败，请稍后再试。';
+}
+
 async function getGitHubFile(cfg) {
   const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' },
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' },
+    });
+  } catch (e) {
+    throw new Error('网络连接失败，请检查网络后重试。');
+  }
+  if (res.status === 401) throw new Error('令牌无效或已过期，请重新填写 GitHub 令牌。');
+  if (res.status === 403) throw new Error('令牌权限不足或触发限流，请检查仓库权限。');
   if (res.status === 404) return { sha: '', posts: [] };
   if (!res.ok) throw new Error(`GitHub 读取失败：${res.status}`);
   const data = await res.json();
@@ -1438,16 +1555,31 @@ async function commitPosts(cfg, posts, message) {
   };
   if (sha) body.sha = sha;
 
-  const res = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${cfg.token}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`GitHub 提交失败：${res.status}`);
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new Error('网络连接失败，请检查网络后重试。');
+  }
+  if (res.status === 401) throw new Error('令牌无效或已过期，请重新填写 GitHub 令牌。');
+  if (res.status === 403) throw new Error('令牌权限不足或触发限流，请检查仓库权限。');
+  if (res.status === 409) throw new Error('数据文件刚被修改，请刷新后重试，避免覆盖他人改动。');
+  if (!res.ok) {
+    let detail = `GitHub 提交失败：${res.status}`;
+    try {
+      const err = await res.json();
+      if (err.message) detail = err.message;
+    } catch (e) {}
+    throw new Error(detail);
+  }
 }
 
 async function triggerHook(cfg) {
@@ -1455,42 +1587,120 @@ async function triggerHook(cfg) {
   try { await fetch(cfg.hook, { method: 'POST' }); } catch (e) {}
 }
 
-async function refreshPosts(cfg) {
-  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ts=${Date.now()}`;
-  const res = await fetch(url, { headers: cfg.token ? { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' } });
-  if (res.ok) {
-    const data = await res.json();
-    currentPosts = JSON.parse(decodeBase64Unicode(data.content));
-  } else {
-    currentPosts = [];
-  }
+function populateSelect() {
   const select = $('postSelect');
   select.innerHTML = '<option value="">新建文章</option>' + currentPosts
-    .map((p) => `<option value="${encodeURIComponent(p.slug)}">${p.title}</option>`)
+    .map((p) => `<option value="${encodeURIComponent(p.slug)}">${escapeAdmin(p.title)}</option>`)
     .join('');
+  if (editingSlug) select.value = encodeURIComponent(editingSlug);
+}
+
+async function refreshPosts(cfg) {
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ts=${Date.now()}`;
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: cfg.token ? { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' },
+    });
+  } catch (e) {
+    throw new Error('网络连接失败，请检查网络后重试。');
+  }
+  if (res.status === 401) throw new Error('令牌无效或已过期，请重新填写 GitHub 令牌。');
+  if (res.status === 403) throw new Error('令牌权限不足或触发限流，请检查仓库权限。');
+  if (res.status === 404) {
+    currentPosts = [];
+    populateSelect();
+    return;
+  }
+  if (!res.ok) throw new Error(`GitHub 读取失败：${res.status}`);
+  const data = await res.json();
+  currentPosts = JSON.parse(decodeBase64Unicode(data.content)) || [];
+  populateSelect();
 }
 
 function fillForm(post) {
-  if (!post) {
-    $('postTitle').value = '';
-    $('postDate').value = today();
-    $('postCategory').value = '';
-    $('postTags').value = '';
-    $('postCover').value = '';
-    $('postExcerpt').value = '';
-    $('postBody').value = '';
-    $('postTop').checked = false;
-    return;
+  editingSlug = post?.slug || '';
+  $('postTitle').value = post?.title || '';
+  $('postDate').value = post?.date || today();
+  $('postCategory').value = post?.category || '';
+  $('postTags').value = (post?.tags || []).join(', ');
+  $('postCover').value = post?.cover || '';
+  $('postExcerpt').value = post?.excerpt || '';
+  $('postBody').value = post?.body || '';
+  $('postTop').checked = !!post?.top;
+  updatePreview();
+}
+
+function readDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey) || 'null');
+  return draft && typeof draft === 'object' ? draft : null;
+  } catch (e) {
+    return null;
   }
-  editingSlug = post.slug;
-  $('postTitle').value = post.title || '';
-  $('postDate').value = post.date || today();
-  $('postCategory').value = post.category || '';
-  $('postTags').value = (post.tags || []).join(', ');
-  $('postCover').value = post.cover || '';
-  $('postExcerpt').value = post.excerpt || '';
-  $('postBody').value = post.body || '';
-  $('postTop').checked = !!post.top;
+}
+
+function restoreDraft(draft) {
+  editingSlug = draft.editingSlug || '';
+  $('postTitle').value = draft.title || '';
+  $('postDate').value = draft.date || today();
+  $('postCategory').value = draft.category || '';
+  $('postTags').value = draft.tags || '';
+  $('postCover').value = draft.cover || '';
+  $('postExcerpt').value = draft.excerpt || '';
+  $('postBody').value = draft.body || '';
+  $('postTop').checked = !!draft.top;
+  const post = currentPosts.find((p) => p.slug === editingSlug);
+  if (post) $('postSelect').value = encodeURIComponent(post.slug);
+  updatePreview();
+}
+
+function saveDraft() {
+  const draft = {
+    editingSlug,
+    title: $('postTitle').value,
+    date: $('postDate').value,
+    category: $('postCategory').value,
+    tags: $('postTags').value,
+    cover: $('postCover').value,
+    excerpt: $('postExcerpt').value,
+    body: $('postBody').value,
+    top: $('postTop').checked,
+    savedAt: Date.now(),
+  };
+  const hasContent = [draft.title, draft.category, draft.tags, draft.cover, draft.excerpt, draft.body]
+    .some((v) => String(v).trim());
+  try {
+    if (!hasContent && !editingSlug) localStorage.removeItem(draftKey);
+    else localStorage.setItem(draftKey, JSON.stringify(draft));
+  } catch (e) {}
+  updatePreview();
+}
+
+function clearDraft() {
+  editingSlug = '';
+  try { localStorage.removeItem(draftKey); } catch (e) {}
+  fillForm(null);
+}
+
+function updatePreview() {
+  const body = $('postBody').value || '';
+  const excerpt = $('postExcerpt').value.trim();
+  const tags = $('postTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+  const bodyWords = body.replace(/\s+/g, '').length;
+  $('previewStats').textContent = `正文 ${bodyWords} 字 · 摘要 ${excerpt.length}/100 · 标签 ${tags.length} 个`;
+  $('previewBody').innerHTML = renderAdminMarkdown(body) || '<p class="empty-tip">正文预览会显示在这里。</p>';
+
+  const cover = $('postCover').value.trim();
+  const coverImg = $('previewCover');
+  if (cover && /^https?:\/\//.test(cover)) {
+    coverImg.hidden = false;
+    coverImg.src = cover;
+    coverImg.onerror = () => { coverImg.hidden = true; };
+  } else {
+    coverImg.hidden = true;
+    coverImg.removeAttribute('src');
+  }
 }
 
 function readForm() {
@@ -1528,17 +1738,46 @@ function readForm() {
   };
 }
 
+function exportPosts() {
+  if (!currentPosts.length) {
+    $('adminHint').textContent = '当前还没有可导出的文章数据。';
+    return;
+  }
+  const blob = new Blob([JSON.stringify(currentPosts, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `posts-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  $('adminHint').textContent = '已导出当前文章数据 JSON。';
+}
+
 async function init() {
   const cfg = loadCfg();
   $('postDate').value = today();
+
   $('postSelect').addEventListener('change', () => {
     editingSlug = decodeURIComponent($('postSelect').value || '');
     fillForm(currentPosts.find((p) => p.slug === editingSlug));
+    saveDraft();
   });
 
   $('saveCfg').addEventListener('click', () => {
     localStorage.setItem(cfgKey, JSON.stringify(readCfg()));
     $('adminHint').textContent = '设置已保存在当前浏览器。';
+  });
+
+  const draftFields = ['postTitle', 'postDate', 'postCategory', 'postTags', 'postCover', 'postExcerpt', 'postBody', 'postTop'];
+  draftFields.forEach((id) => {
+    const el = $(id);
+  el.addEventListener('input', saveDraft);
+  el.addEventListener('change', saveDraft);
   });
 
   $('adminForm').addEventListener('submit', async (e) => {
@@ -1560,10 +1799,11 @@ async function init() {
       await triggerHook(cfg);
       editingSlug = post.slug;
       await refreshPosts(cfg);
+      clearDraft();
       $('postSelect').value = encodeURIComponent(post.slug);
       $('adminHint').textContent = '发布成功，数据已提交；稍等几秒后刷新首页即可看到。';
     } catch (err) {
-      $('adminHint').textContent = err.message;
+      $('adminHint').textContent = friendlyFetchError(err);
     } finally {
       btn.disabled = false;
     }
@@ -1583,17 +1823,32 @@ async function init() {
       currentPosts = currentPosts.filter((p) => p.slug !== editingSlug);
       await commitPosts(cfg, currentPosts, `delete ${editingSlug}`);
       await triggerHook(cfg);
-      fillForm(null);
+      clearDraft();
       await refreshPosts(cfg);
       $('adminHint').textContent = '已删除，网站正在重新部署。';
     } catch (err) {
-      $('adminHint').textContent = err.message;
+      $('adminHint').textContent = friendlyFetchError(err);
     } finally {
       btn.disabled = false;
     }
   });
 
-  try { await refreshPosts(cfg); } catch (e) { $('adminHint').textContent = '当前还没有读取到文章数据，填写令牌后可发布第一篇。'; }
+  $('exportBtn').addEventListener('click', exportPosts);
+  $('clearDraftBtn').addEventListener('click', () => {
+    clearDraft();
+    $('adminHint').textContent = '草稿已清除；已保存到 GitHub 的文章不会被删除。';
+  });
+
+  try {
+    await refreshPosts(cfg);
+  } catch (e) {
+    $('adminHint').textContent = friendlyFetchError(e);
+  }
+
+  const draft = readDraft();
+  if (draft) restoreDraft(draft);
+  else fillForm(null);
+  updatePreview();
 }
 
 init();
