@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>跨年那天制作了一个网站</title>
+    <link>https://1gmo-g.github.io/</link>
+    <description>记录日常、整理分享，把走过的路和用过的东西慢慢写下来。</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Fri, 01 Jan 2027 00:00:00 GMT</lastBuildDate>
+    <atom:link href="https://1gmo-g.github.io/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>随笔</title>
+      <link>https://1gmo-g.github.io/article.html#%E9%9A%8F%E7%AC%94</link>
+      <guid>https://1gmo-g.github.io/article.html#%E9%9A%8F%E7%AC%94</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>我的名字吗？称呼我墨好了。</description>
+    </item>
+  </channel>
+</rss>
