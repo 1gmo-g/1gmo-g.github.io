@@ -41,7 +41,8 @@ blog-site/
   "body": "正文内容，支持换行、小标题、列表、引用、代码块、加粗、行内代码、链接与图片。",
   "top": false,
   "views": 0,
-  "comments": 0
+  "comments": 0,
+  "likes": 0
 }
 ```
 
