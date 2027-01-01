@@ -69,6 +69,19 @@ body.theme-dark {
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 0 10px 10px 0;
+  background: var(--card);
+  color: var(--accent-dark);
+  box-shadow: var(--shadow);
+}
+.skip-link:focus { left: 12px; }
+
 html { scroll-behavior: smooth; }
 
 a:focus-visible,
@@ -307,6 +320,19 @@ a:hover { color: var(--accent-dark); }
   border-radius: 12px;
   border: 1px solid var(--border);
 }
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.post-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.post-content th,
+.post-content td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.post-content th { background: var(--accent-soft); font-weight: 700; }
 .content-image { margin: 18px 0; }
 .content-image figcaption {
   margin-top: 8px;
@@ -1120,6 +1146,7 @@ body.admin-page #deleteBtn {
 </style>
 </head>
 <body class="admin-page theme-light">
+  <a class="skip-link" href="#main">跳到主要内容</a>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -1136,7 +1163,7 @@ body.admin-page #deleteBtn {
     </div>
   </header>
 
-  <main class="container layout">
+  <main id="main" class="container layout">
     <article class="post-main">
       <section class="comments theme-light" style="padding:22px;">
         <h3 class="comments-title">发布 / 编辑文章</h3>
