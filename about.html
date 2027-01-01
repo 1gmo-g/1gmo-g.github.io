@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -1367,6 +1367,40 @@ body.admin-page #deleteBtn {
   }
 }
 
+/* ============ AI 助手 ============ */
+.assistant-box { padding: 22px; }
+.ds-settings { margin-bottom: 16px; }
+.ds-settings summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.ds-settings .form-row { margin-top: 12px; }
+.ds-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+.ds-msg { display: flex; }
+.ds-user { justify-content: flex-end; }
+.ds-bubble {
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  line-height: 1.7;
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ds-assistant .ds-bubble { background: var(--accent-soft); border: 1px solid var(--border); }
+.ds-user .ds-bubble { background: var(--accent); color: #fff; }
+.ds-input-row { display: flex; gap: 10px; margin-top: 16px; align-items: flex-end; }
+.ds-input-row textarea { flex: 1; resize: vertical; }
+.ds-input-row .submit-btn { flex: none; }
+@media (max-width: 640px) {
+  .ds-input-row { flex-direction: column; }
+  .ds-input-row .submit-btn { width: 100%; }
+}
+
 </style>
   <link rel="preconnect" href="https://static.cloudflareinsights.com" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f30fd28812894e738ba8f03746c9bbc3"}'></script><!-- End Cloudflare Web Analytics -->
@@ -1389,6 +1423,7 @@ body.admin-page #deleteBtn {
         <a href="tags.html">标签</a>
         <a href="series.html">合集</a>
         <a href="archive.html">归档</a>
+        <a href="assistant.html">助手</a>
         <a href="about.html" class="active">关于</a>
         <a href="admin.html" class="admin-link" rel="nofollow">后台</a>
       </nav>
