@@ -1704,7 +1704,8 @@ function renderArchive() {
 
 function renderDetail() {
   if (!document.querySelector('.post-title')) return;
-  const slug = decodeURIComponent(location.hash.replace(/^#/, '') || '');
+  const rawHash = location.hash.replace(/^#/, '') || '';
+  const slug = decodeURIComponent(rawHash.split('?')[0] || '');
   const post = posts.find((p) => p.slug === slug);
 
   const title = document.querySelector('.post-title');
