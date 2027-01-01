@@ -332,6 +332,7 @@ a:hover { color: var(--accent-dark); }
   border-radius: 6px;
   padding: 2px 6px;
   font-size: 0.92em;
+  overflow-wrap: break-word;
 }
 .post-content pre {
   position: relative;
@@ -346,7 +347,9 @@ a:hover { color: var(--accent-dark); }
   background: transparent;
   padding: 0;
   font-family: Consolas, "Courier New", monospace;
+  white-space: pre;
 }
+.post-content a { overflow-wrap: break-word; }
 .post-content blockquote {
   margin: 14px 0;
   padding: 12px 16px;
@@ -2197,9 +2200,9 @@ function relatedPosts(post) {
     .filter((p) => p.slug !== post.slug)
     .map((p) => {
       let score = 0;
-      if (categoryOf(p) === categoryOf(post)) score += 2;
+      if (categoryOf(p) === categoryOf(post)) score += 1;
       const pTags = new Set(p.tags || []);
-      postTags.forEach((tag) => { if (pTags.has(tag)) score += 1; });
+      postTags.forEach((tag) => { if (pTags.has(tag)) score += 2; });
       return { post: p, score };
     })
     .filter((item) => item.score > 0)
@@ -2389,6 +2392,7 @@ function renderDetail() {
     renderRelated(null);
     setMeta('articlePublished', 'content', '');
     setMeta('articleModified', 'content', '');
+    setMeta('articleSection', 'content', '');
     upsertJsonLd('articleSchema', '');
     upsertJsonLd('breadcrumbSchema', '');
     return;
@@ -2461,6 +2465,7 @@ function renderDetail() {
   if (readTime) readTime.textContent = `约 ${readingMinutes(post)} 分钟`;
   if (breadcrumbCategory) breadcrumbCategory.textContent = categoryOf(post);
   if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  setMeta('articleSection', 'content', categoryOf(post));
   setMeta('articleTags', 'content', (post.tags || []).join(', '));
   if (content) content.innerHTML = renderMarkdown(post.body);
   enhancePostContent(content);
