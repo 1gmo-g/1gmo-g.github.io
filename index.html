@@ -13,13 +13,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="墨" />
-  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="canonical" href="https://1gmo-g.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="跨年那天制作了一个网站" />
   <meta property="og:description" content="记录日常、整理分享，把走过的路和用过的东西慢慢写下来。" />
   <meta property="og:url" content="https://1gmo-g.github.io/" />
-  <meta property="og:image" content="https://1gmo-g.github.io/og.svg" />
+  <meta property="og:image" content="https://1gmo-g.github.io/og.png" />
+  <meta name="twitter:image" content="https://1gmo-g.github.io/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -2107,7 +2108,7 @@ function renderArchive() {
     const label = month.includes('未标注') ? month : month.replace(/^(\d{4})-(\d{2})$/, '$1年$2月');
     const list = items.map((p) => `
       <li class="archive-item">
-        <span class="archive-date">${escapeHtml(p.date || '暂无日期')}</span>
+        <time class="archive-date" datetime="${escapeHtml(p.date || '')}">${escapeHtml(p.date || '暂无日期')}</time>
         <a href="${articleUrl(p.slug)}">${escapeHtml(p.title)}</a>
         <span class="archive-excerpt">${escapeHtml(p.excerpt || previewText(p))}</span>
       </li>`).join('');
@@ -2140,7 +2141,7 @@ function renderDetail() {
   if (!post) {
     if (title) title.textContent = '文章不存在或已删除';
     if (document.title) document.title = '文章不存在 - 跨年那天制作了一个网站';
-    if (date) date.textContent = '暂无';
+    if (date) { date.textContent = '暂无'; date.dateTime = ''; }
     if (views) views.textContent = '0 次浏览';
     if (comments) comments.textContent = '0 条评论';
     if (words) words.textContent = '0 字';
@@ -2199,7 +2200,7 @@ function renderDetail() {
       likeBtn.classList.add('liked');
     }
   } catch (e) {}
-  if (date) date.textContent = post.date || '暂无';
+  if (date) { date.textContent = post.date || '暂无'; date.dateTime = post.date || ''; }
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
