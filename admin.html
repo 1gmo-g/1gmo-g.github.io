@@ -1283,12 +1283,16 @@ body.admin-page #deleteBtn {
 
   <footer class="site-footer">
     <div class="container">
-      <p>© 2027 跨年那天制作了一个网站 · 个人发布后台</p>
+      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 个人发布后台</p>
     </div>
   </footer>
 
   <script>
 // ===== 手机发布后台：通过 GitHub API 写入 posts.json，再触发 Netlify 部署 =====
+document.querySelectorAll('[data-role="site-year"]').forEach((el) => {
+  el.textContent = String(new Date().getFullYear());
+});
+
 const $ = (id) => document.getElementById(id);
 const cfgKey = 'blog-admin-cfg';
 let currentPosts = [];
