@@ -1940,13 +1940,19 @@ function renderMarkdown(md) {
     const renderHeadingRest = (rest) => {
       const items = rest.filter(Boolean);
       if (!items.length) return '';
-      const listItems = items.filter((line) => /^-\s+/.test(line));
-      if (listItems.length === items.length) {
+      const ulItems = items.filter((line) => /^-\s+/.test(line));
+      const olItems = items.filter((line) => /^\d+\.\s+/.test(line));
+      if (ulItems.length === items.length) {
         return `<ul>${items.map((line) => `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
       }
-      return items.map((line) => /^-\s+/.test(line)
-        ? `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`
-        : `<p>${inlineMarkdown(line)}</p>`).join('');
+      if (olItems.length === items.length) {
+        return `<ol>${items.map((line) => `<li>${inlineMarkdown(line.replace(/^\d+\.\s+/, ''))}</li>`).join('')}</ol>`;
+      }
+      return items.map((line) => {
+        if (/^-\s+/.test(line)) return `<li>${inlineMarkdown(line.replace(/^-\s+/, ''))}</li>`;
+        if (/^\d+\.\s+/.test(line)) return `<li>${inlineMarkdown(line.replace(/^\d+\.\s+/, ''))}</li>`;
+        return `<p>${inlineMarkdown(line)}</p>`;
+      }).join('');
     };
     if (/^###\s+/.test(lines[0])) {
       return `<h3>${inlineMarkdown(lines[0].replace(/^###\s+/, ''))}</h3>${renderHeadingRest(lines.slice(1))}`;
