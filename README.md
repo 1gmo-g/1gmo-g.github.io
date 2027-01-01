@@ -15,6 +15,7 @@ blog-site/
 ├── admin.html      # 发布后台（不被搜索引擎收录）
 ├── 404.html        # 缺失页面提示
 ├── favicon.svg     # 站点图标
+├── og.svg          # 社交分享封面图
 ├── robots.txt      # 搜索引擎抓取规则
 ├── sitemap.xml     # 站点地图
 ├── assets/
