@@ -6,6 +6,7 @@
   <title>页面不存在 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate" type="application/rss+xml" title="跨年那天制作了一个网站" href="feed.xml" />
   <style>
 /* ============ 基础与变量 ============ */
 @view-transition { navigation: auto; }
@@ -377,6 +378,29 @@ a:hover { color: var(--accent-dark); }
 .like-btn.liked { background: var(--accent); color: #fff; }
 
 .post-nav { display: flex; gap: 18px; font-size: 14px; }
+
+.related-posts { margin-top: 34px; }
+.related-title { font-size: 18px; margin-bottom: 16px; }
+.related-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.related-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.related-card-title { font-size: 15px; line-height: 1.45; font-weight: 600; }
+.related-card-meta { font-size: 13px; color: var(--muted); }
 
 /* ============ 评论区 ============ */
 .comments { margin-top: 34px; }
@@ -893,6 +917,7 @@ body.theme-dark .comments.theme-light .avatar {
   .hero-title { font-size: 26px; }
   .archive-item { grid-template-columns: 1fr; gap: 4px; }
   .archive-excerpt { grid-column: 1; }
+  .related-list { grid-template-columns: 1fr; }
 }
 
 /* ============ 互动雨幕 ============ */
