@@ -7,7 +7,7 @@
 ```
 blog-site/
 ├── index.html      # 首页：文章列表、站内搜索、分页、侧边栏
-├── article.html    # 文章详情页：正文、标签、评论演示、上下篇
+├── article.html    # 文章详情页：正文、标签、Giscus 评论、目录、相关文章、上下篇
 ├── category.html   # 分类页：按分类聚合与过滤
 ├── tags.html        # 标签页：按标签聚合与过滤
 ├── archive.html    # 归档页：按月份聚合历史文章
@@ -37,7 +37,7 @@ blog-site/
   "excerpt": "一句话摘要",
   "tags": ["日常", "记录"],
   "cover": "",
-  "body": "正文内容，支持换行。小标题用 ## ，列表用 - 开头。",
+  "body": "正文内容，支持换行、小标题、列表、加粗、行内代码、链接与图片。",
   "top": false,
   "views": 0,
   "comments": 0
@@ -48,7 +48,8 @@ blog-site/
 
 1. 先修改 `blog-site` 里的源码。
 2. 运行 `node D:\网站制作\tools\inline-gh-site.js` 生成 `D:\网站制作\gh-site` 上线副本。
-3. 将 `gh-site` 内的文件更新到 GitHub Pages 站点仓库。
+3. 运行 `node D:\网站制作\tools\generate-feed.js` 生成 `feed.xml` 与最新 `sitemap.xml`。
+4. 运行 `D:\网站制作\tools\deploy-site.ps1`，通过 GitHub REST API 把 `gh-site` 更新到站点仓库。
 
 ## 说明
 
