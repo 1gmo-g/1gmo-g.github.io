@@ -7,6 +7,8 @@
   <title>页面不存在 - 跨年那天制作了一个网站</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://giscus.app" crossorigin />
+  <link rel="preconnect" href="https://api.github.com" />
   <link rel="alternate" type="application/rss+xml" title="跨年那天制作了一个网站" href="feed.xml" />
   <style>
 /* ============ 基础与变量 ============ */
@@ -425,6 +427,8 @@ a:hover { color: var(--accent-dark); }
   border-top: 1px solid var(--border);
 }
 
+.post-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
 .like-btn {
   background: var(--accent-soft);
   border: none;
@@ -435,6 +439,7 @@ a:hover { color: var(--accent-dark); }
   color: var(--accent-dark);
 }
 .like-btn.liked { background: var(--accent); color: #fff; }
+.share-btn { background: transparent; border: 1px solid var(--border); }
 
 .post-nav { display: flex; gap: 18px; font-size: 14px; }
 
@@ -841,6 +846,11 @@ body.theme-dark .comments.theme-light .avatar {
 .search-box input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search-status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 /* ============ 文章归档 ============ */
