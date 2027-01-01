@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>标签 - 跨年那天制作了一个网站</title>
   <meta name="description" content="按标签浏览博客文章。" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://1gmo-g.github.io/tags.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="标签 - 跨年那天制作了一个网站" />
+  <meta property="og:description" content="点击标签查看相关文章。" />
+  <meta property="og:url" content="https://1gmo-g.github.io/tags.html" />
   <style>
 /* ============ 基础与变量 ============ */
 @view-transition { navigation: auto; }
@@ -905,9 +911,9 @@ body.admin-page #deleteBtn {
       <section class="widget">
         <h3 class="widget-title">博客信息</h3>
         <ul class="stat-list">
-          <li><span class="stat-num">0</span><span>文章数目</span></li>
-          <li><span class="stat-num">0</span><span>评论数目</span></li>
-          <li><span class="stat-num">0</span><span>标签数目</span></li>
+          <li><span class="stat-num" data-role="post-count">0</span><span>文章数目</span></li>
+          <li><span class="stat-num" data-role="comment-count">0</span><span>评论数目</span></li>
+          <li><span class="stat-num" data-role="tag-count">0</span><span>标签数目</span></li>
         </ul>
       </section>
     </aside>
@@ -1073,9 +1079,148 @@ function renderMarkdown(md) {
 }
 
 function updatePostCounts() {
+  const totalComments = posts.reduce((sum, p) => sum + (Number(p.comments) || 0), 0);
+  const dates = posts.map((p) => p.date).filter(Boolean).sort();
+  const lastActivity = dates.length ? dates[dates.length - 1] : '暂无';
+  const tagCount = new Set(posts.flatMap((p) => p.tags || [])).size;
+
   document.querySelectorAll('[data-role="post-count"]').forEach((el) => {
     el.textContent = posts.length;
   });
+  document.querySelectorAll('[data-role="comment-count"]').forEach((el) => {
+    el.textContent = totalComments;
+  });
+  document.querySelectorAll('[data-role="last-activity"]').forEach((el) => {
+    el.textContent = lastActivity;
+  });
+  document.querySelectorAll('[data-role="tag-count"]').forEach((el) => {
+    el.textContent = tagCount;
+  });
+}
+
+function categoryOf(post) {
+  return String(post.category || '未分类').trim() || '未分类';
+}
+
+function collectCategories() {
+  const map = new Map();
+  posts.forEach((p) => {
+    const name = categoryOf(p);
+    map.set(name, (map.get(name) || 0) + 1);
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+}
+
+function collectTags() {
+  const map = new Map();
+  posts.forEach((p) => {
+    (p.tags || []).forEach((tag) => {
+      const name = String(tag).trim();
+      if (!name) return;
+      map.set(name, (map.get(name) || 0) + 1);
+    });
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+}
+
+function getHashParam(key) {
+  const hash = location.hash.replace(/^#/, '');
+  return new URLSearchParams(hash).get(key) || new URLSearchParams(location.search).get(key);
+}
+
+function postCardHtml(p) {
+  const coverHtml = p.cover
+    ? `<a class="post-card-cover ${escapeHtml(p.cover)}" href="article.html#${encodeURIComponent(p.slug)}">截图</a>`
+    : '';
+  const tagsHtml = (p.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
+  return `
+  <article class="post-card">
+    ${coverHtml}
+    <div class="post-card-body">
+      <h2 class="post-card-title">
+        ${p.top ? '<span class="badge-top">置顶</span>' : ''}
+        <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+      </h2>
+      <p class="excerpt">${escapeHtml(p.excerpt || '')}</p>
+      <p class="body-preview">${escapeHtml(previewText(p))}</p>
+      <div class="card-meta">
+        <span>📅 ${escapeHtml(p.date || '')}</span>
+        <span>🗂 ${escapeHtml(categoryOf(p))}</span>
+        <span>👁 ${p.views || 0} 次浏览</span>
+        <span>💬 ${p.comments || 0} 条评论</span>
+      </div>
+      <div class="card-tags">${tagsHtml}</div>
+    </div>
+  </article>`;
+}
+
+function renderPostCards(list, container) {
+  if (!container) return;
+  container.innerHTML = list.length
+    ? list.map(postCardHtml).join('')
+    : '<p class="empty-tip">这里暂时没有文章。</p>';
+}
+
+function renderSidebarTags() {
+  const tags = collectTags();
+  document.querySelectorAll('.tag-cloud:not(.tag-cloud-lg)').forEach((cloud) => {
+    cloud.innerHTML = tags.length
+      ? tags.map(([tag, count]) => `<a href="tags.html#tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}<em> ${count}</em></a>`).join('')
+      : '<span class="empty-tip" style="padding:14px 16px;">暂无标签</span>';
+  });
+}
+
+function renderCategoryPage() {
+  const grid = document.querySelector('.category-grid');
+  if (!grid) return;
+  const current = getHashParam('cat');
+  const categories = collectCategories();
+
+  if (current) {
+    const list = posts.filter((p) => categoryOf(p) === current);
+    grid.innerHTML = '<div class="post-list" style="grid-column:1/-1;"></div>';
+    renderPostCards(list, grid.querySelector('.post-list'));
+    const title = document.querySelector('.page-title');
+    const desc = document.querySelector('.page-desc');
+    if (title) title.textContent = `分类：${current}`;
+    if (desc) desc.textContent = `查看分类「${current}」下的全部文章。`;
+    return;
+  }
+
+  grid.innerHTML = categories.length
+    ? categories.map(([name, count]) => `
+      <a class="category-card" href="category.html#cat=${encodeURIComponent(name)}">
+        <div class="category-icon">🗂</div>
+        <div>
+          <h3>${escapeHtml(name)}</h3>
+          <p>${count} 篇文章</p>
+        </div>
+      </a>`).join('')
+    : '<p class="empty-tip" style="grid-column: 1 / -1;">还没有分类，发布文章后会自动归类到这里。</p>';
+}
+
+function renderTagsPage() {
+  const cloud = document.querySelector('.tag-cloud-lg');
+  if (!cloud) return;
+  const current = getHashParam('tag');
+  const tags = collectTags();
+
+  if (current) {
+    const list = posts.filter((p) => (p.tags || []).includes(current));
+    cloud.classList.remove('tag-cloud-lg');
+    cloud.innerHTML = '<div class="post-list"></div>';
+    renderPostCards(list, cloud.querySelector('.post-list'));
+    const title = document.querySelector('.page-title');
+    const desc = document.querySelector('.page-desc');
+    if (title) title.textContent = `标签：${current}`;
+    if (desc) desc.textContent = `查看标签「${current}」下的全部文章。`;
+    return;
+  }
+
+  cloud.classList.add('tag-cloud-lg');
+  cloud.innerHTML = tags.length
+    ? tags.map(([tag, count]) => `<a href="tags.html#tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}<em> ${count}</em></a>`).join('')
+    : '<p class="empty-tip" style="grid-column: 1 / -1; width: 100%;">还没有标签，发布文章并打上标签后会显示在这里。</p>';
 }
 
 function renderPosts(page) {
@@ -1083,37 +1228,7 @@ function renderPosts(page) {
   const totalPages = Math.ceil(posts.length / PAGE_SIZE);
   const start = (page - 1) * PAGE_SIZE;
   const slice = posts.slice(start, start + PAGE_SIZE);
-
-  if (slice.length === 0) {
-    postList.innerHTML = '<p class="empty-tip">还没有发布文章，写下第一篇吧。</p>';
-  } else {
-    postList.innerHTML = slice.map((p) => {
-      const coverHtml = p.cover
-        ? `<a class="post-card-cover ${escapeHtml(p.cover)}" href="article.html#${encodeURIComponent(p.slug)}">截图</a>`
-        : '';
-      return `
-      <article class="post-card">
-        ${coverHtml}
-        <div class="post-card-body">
-          <h2 class="post-card-title">
-            ${p.top ? '<span class="badge-top">置顶</span>' : ''}
-            <a href="article.html#${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
-          </h2>
-          <p class="excerpt">${escapeHtml(p.excerpt || '')}</p>
-          <p class="body-preview">${escapeHtml(previewText(p))}</p>
-          <div class="card-meta">
-            <span>📅 ${escapeHtml(p.date || '')}</span>
-            <span>👁 ${p.views || 0} 次浏览</span>
-            <span>💬 ${p.comments || 0} 条评论</span>
-          </div>
-          <div class="card-tags">
-            ${(p.tags || []).map((t) => `<a class="tag" href="category.html">${escapeHtml(t)}</a>`).join('')}
-          </div>
-        </div>
-      </article>
-      `;
-    }).join('');
-  }
+  renderPostCards(slice, postList);
 
   if (pagination) {
     let html = '';
@@ -1139,9 +1254,9 @@ function renderHot() {
 }
 
 function renderDetail() {
-  const slug = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (!document.querySelector('.post-title')) return;
+  const slug = decodeURIComponent(location.hash.replace(/^#/, '') || '');
   const post = posts.find((p) => p.slug === slug);
-  if (!post) return;
 
   const title = document.querySelector('.post-title');
   const date = document.querySelector('.meta-date');
@@ -1151,6 +1266,21 @@ function renderDetail() {
   const tags = document.querySelector('.post-tags');
   const content = document.querySelector('.post-content');
   const nav = document.querySelector('.post-nav');
+  const commentTitle = document.querySelector('.comments-title');
+
+  if (!post) {
+    if (title) title.textContent = '文章不存在或已删除';
+    if (document.title) document.title = '文章不存在 - 跨年那天制作了一个网站';
+    if (date) date.textContent = '暂无';
+    if (views) views.textContent = '0 次浏览';
+    if (comments) comments.textContent = '0 条评论';
+    if (words) words.textContent = '0 字';
+    if (tags) tags.innerHTML = '';
+    if (content) content.innerHTML = '<p class="empty-tip">你要找的文章不存在、链接失效，或者还没有发布。<br /><br /><a href="index.html">返回首页查看全部文章</a></p>';
+    if (nav) nav.innerHTML = '<span class="prev-post">← <a href="index.html">返回首页</a></span>';
+    if (commentTitle) commentTitle.textContent = '0 条评论';
+    return;
+  }
 
   if (title) title.textContent = post.title;
   if (document.title) document.title = `${post.title} - 跨年那天制作了一个网站`;
@@ -1158,7 +1288,7 @@ function renderDetail() {
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
   if (words) words.textContent = `${(post.body || '').replace(/\s+/g, '').length} 字`;
-  if (tags) tags.innerHTML = (post.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+  if (tags) tags.innerHTML = (post.tags || []).map((t) => `<a class="tag" href="tags.html#tag=${encodeURIComponent(t)}">${escapeHtml(t)}</a>`).join('');
   if (content) content.innerHTML = renderMarkdown(post.body);
 
   const idx = posts.findIndex((p) => p.slug === slug);
@@ -1172,24 +1302,46 @@ function renderDetail() {
 }
 
 async function loadPosts() {
-  try {
-    const res = await fetch(`${DATA_API}?ts=${Date.now()}`);
-    if (res.ok) {
-      const data = await res.json();
-      posts = JSON.parse(decodeBase64Unicode(data.content));
-    } else {
-      posts = [];
+  let loaded = false;
+  for (let attempt = 0; attempt < 2 && !loaded; attempt++) {
+    try {
+      const res = await fetch(`${DATA_API}?ts=${Date.now()}`);
+      if (res.ok) {
+        const data = await res.json();
+        posts = JSON.parse(decodeBase64Unicode(data.content));
+        loaded = true;
+      } else if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+    } catch (e) {
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 800));
     }
-  } catch (e) {
-    posts = [];
   }
+  if (!loaded) posts = [];
   updatePostCounts();
   renderPosts(1);
   renderHot();
+  renderSidebarTags();
+  renderCategoryPage();
+  renderTagsPage();
   renderDetail();
 }
 
+// 先按空数据渲染一版，避免接口慢或失败时页面一直停留在默认占位内容
+updatePostCounts();
+renderPosts(1);
+renderHot();
+renderSidebarTags();
+renderCategoryPage();
+renderTagsPage();
+renderDetail();
+
 loadPosts();
+window.addEventListener('hashchange', () => {
+  renderCategoryPage();
+  renderTagsPage();
+  renderDetail();
+});
 
 // ===== 互动竹叶：鼠标划过 / 手指触碰处会把竹叶排开 =====
 (function () {
