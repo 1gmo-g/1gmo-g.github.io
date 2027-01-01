@@ -9,8 +9,8 @@
     <atom:link href="https://1gmo-g.github.io/feed.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>随笔</title>
-      <link>https://1gmo-g.github.io/article.html#%E9%9A%8F%E7%AC%94</link>
-      <guid>https://1gmo-g.github.io/article.html#%E9%9A%8F%E7%AC%94</guid>
+      <link>https://1gmo-g.github.io/article.html?slug=%E9%9A%8F%E7%AC%94</link>
+      <guid>https://1gmo-g.github.io/article.html?slug=%E9%9A%8F%E7%AC%94</guid>
       <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
       <description>我的名字吗？称呼我墨好了。</description>
     </item>
