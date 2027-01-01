@@ -52,6 +52,6 @@ blog-site/
 
 ## 说明
 
-- 评论、点赞目前是前端演示，刷新后不会持久保存；后续需要再接评论服务或后端。
+- 评论使用 Giscus 绑定仓库的 GitHub Discussions；评论会持久保存在 Discussions 中，需要先在仓库安装 Giscus App。
 - GitHub Pages 不读取 Netlify 的 `_headers` 文件。
 - 后台 GitHub 令牌只保存在当前浏览器本地，换浏览器或清理缓存后需要重新填写。
