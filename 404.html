@@ -654,6 +654,39 @@ body.theme-dark .comments { color-scheme: dark; }
 
 .form-hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
+.admin-preview {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.admin-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+#previewCover {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.admin-preview-body { min-height: 120px; }
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* ============ 侧边栏 ============ */
 .sidebar { display: flex; flex-direction: column; gap: 24px; }
 
