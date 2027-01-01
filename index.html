@@ -15,6 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="墨" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="canonical" href="https://1gmo-g.github.io/" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:site_name" content="跨年那天制作了一个网站" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="跨年那天制作了一个网站" />
   <meta property="og:description" content="记录日常、整理分享，把走过的路和用过的东西慢慢写下来。" />
@@ -1222,6 +1224,62 @@ body.admin-page #deleteBtn {
   }
 }
 
+/* ============ 打印：只保留正文，去掉互动与导航 ============ */
+@media print {
+  #rainCanvas,
+  #readingProgress,
+  #backToTop,
+  .site-header,
+  .site-footer,
+  .sidebar,
+  .comments,
+  .post-actions,
+  .post-nav,
+  .related-posts,
+  .lightbox {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  body {
+    animation: none !important;
+  }
+
+  .layout {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .post-main {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .post-content,
+  .post-content p,
+  .post-content li,
+  .post-content blockquote {
+    color: #111 !important;
+  }
+
+  a {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+
+  .post-content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+  }
+}
+
 </style>
 </head>
 <body class="theme-human">
@@ -1268,7 +1326,7 @@ body.admin-page #deleteBtn {
     <div class="main-col">
       <div class="search-box">
         <div class="search-row">
-          <input id="postSearch" type="search" placeholder="搜索标题、摘要、正文或标签…" aria-label="搜索文章" />
+          <input id="postSearch" type="search" placeholder="搜索标题、摘要、正文或标签…" aria-label="搜索文章" aria-controls="postList" autocomplete="off" spellcheck="false" />
           <select id="sortSelect" aria-label="文章排序">
             <option value="latest">最新</option>
             <option value="views">最多浏览</option>
@@ -1316,7 +1374,7 @@ body.admin-page #deleteBtn {
   <!-- ===== 页脚 ===== -->
   <footer class="site-footer">
     <div class="container">
-      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录</p>
+      <p>© <span data-role="site-year">2027</span> 跨年那天制作了一个网站 · 静态博客模板 · 仅作个人学习与自用记录 · <a href="feed.xml" style="color:inherit;">RSS 订阅</a></p>
     </div>
   </footer>
 
@@ -1327,7 +1385,10 @@ const siteNav = document.getElementById('siteNav');
 if (navToggle && siteNav) {
   const currentPath = location.pathname.split('/').pop() || 'index.html';
   siteNav.querySelectorAll('a').forEach((link) => {
-    if (link.getAttribute('href') === currentPath) link.classList.add('active');
+    if (link.getAttribute('href') === currentPath) {
+      link.classList.add('active');
+      link.setAttribute('aria-current', 'page');
+    }
   });
   const setNavOpen = (open) => {
     siteNav.classList.toggle('open', open);
@@ -2159,6 +2220,7 @@ function renderDetail() {
     setMeta('articlePublished', 'content', '');
     setMeta('articleModified', 'content', '');
     upsertJsonLd('articleSchema', '');
+    upsertJsonLd('breadcrumbSchema', '');
     return;
   }
 
@@ -2174,6 +2236,7 @@ function renderDetail() {
   setMeta('ogUrl', 'content', pageUrl);
   setMeta('articlePublished', 'content', post.date || '');
   setMeta('articleModified', 'content', post.date || '');
+  const postCategory = categoryOf(post);
   upsertJsonLd('articleSchema', {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -2181,14 +2244,31 @@ function renderDetail() {
     description: pageDescription,
     datePublished: post.date || '',
     dateModified: post.date || '',
+    articleSection: postCategory,
+    keywords: (post.tags || []).join(', '),
     mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
     url: pageUrl,
+    image: `${SITE_URL}og.png`,
     author: { '@type': 'Person', name: '墨', url: SITE_URL },
     publisher: {
       '@type': 'Organization',
       name: '跨年那天制作了一个网站',
       logo: { '@type': 'ImageObject', url: `${SITE_URL}og.svg` },
     },
+  });
+  upsertJsonLd('breadcrumbSchema', {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: SITE_URL },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: postCategory,
+        item: `${SITE_URL}category.html#cat=${encodeURIComponent(postCategory)}`,
+      },
+      { '@type': 'ListItem', position: 3, name: post.title, item: pageUrl },
+    ],
   });
   if (likeBtn) likeBtn.dataset.slug = post.slug;
   currentDetailPost = post;
