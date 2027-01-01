@@ -1135,6 +1135,10 @@ if (likeBtn && likeCount) {
   likeBtn.addEventListener('click', () => {
     if (liked) return;
     liked = true;
+    const slug = likeBtn.dataset.slug || '';
+    if (slug) {
+      try { localStorage.setItem(`blog-like:${slug}`, '1'); } catch (e) {}
+    }
     likeCount.textContent = parseInt(likeCount.textContent, 10) + 1;
     likeBtn.classList.add('liked');
   });
@@ -1663,6 +1667,13 @@ function renderDetail() {
     author: { '@type': 'Person', name: '墨' },
     publisher: { '@type': 'Organization', name: '跨年那天制作了一个网站' },
   });
+  if (likeBtn) likeBtn.dataset.slug = post.slug;
+  try {
+    if (localStorage.getItem(`blog-like:${post.slug}`)) {
+      liked = true;
+      likeBtn.classList.add('liked');
+    }
+  } catch (e) {}
   if (date) date.textContent = post.date || '暂无';
   if (views) views.textContent = `${post.views || 0} 次浏览`;
   if (comments) comments.innerHTML = `<a href="#comments">${post.comments || 0} 条评论</a>`;
